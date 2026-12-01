@@ -23,6 +23,7 @@ export interface Organization {
   anio_constitucion?: number
   actividad?: string
   keywords?: string
+  nif?: string | null
   color: string
   emoji: string
   is_default: boolean
@@ -58,6 +59,9 @@ export interface Grant {
   resultado_importe?: string
   resultado_fecha?: string
   resultado_notas?: string
+  importe_solicitado?: string
+  bdns_concesion_id?: string | null
+  codigo_bdns?: string | null
   source: string
   auto_found: boolean
   match_score?: number

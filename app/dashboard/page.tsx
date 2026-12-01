@@ -8,6 +8,8 @@ import { T, FONT, FONT_DISPLAY, daysLeft, urgency } from '@/lib/theme'
 import { publicToGrant, formatEuro, tituloCorto } from '@/lib/matching'
 import { isAdminEmail } from '@/lib/admin'
 import { track } from '@/lib/eventos'
+import { BarraFiltros, aplicarFiltros, FILTROS_INICIALES, type Filtros } from './buscador'
+import { Expediente } from './Expediente'
 
 // Paleta de formularios derivada de los tokens de diseño (compatibilidad con el
 // código heredado de GrantForm / DiscoveryPanel).
@@ -172,6 +174,8 @@ function GrantCard({ grant, org, onClick, compact }: { grant: Grant; org?: Organ
 
 // ─── SUGGESTION CARD (catálogo BDNS) ──────────────────────────────────────────
 function SuggestionCard({ c, saved, onSave, onLead }: { c: any; saved: boolean; onSave: () => void; onLead: () => void }) {
+  // Si ya está en el expediente del cliente (guardada, en proceso, descartada…), se dice cuál.
+  const estado = c.estadoPropio ? STATUS_META[c.estadoPropio as GrantStatus] : null
   const days = daysLeft(c.fecha_fin)
   const u = urgency(days)
   const scoreColor = c.matchScore >= 80 ? T.green : c.matchScore >= 50 ? T.amber : T.inkLight
@@ -225,8 +229,8 @@ function SuggestionCard({ c, saved, onSave, onLead }: { c: any; saved: boolean; 
           <div style={{ flex: 1 }} />
           <button onClick={onLead} title="Te ponemos en contacto con una gestoría especializada"
             style={{ padding: '7px 12px', background: 'transparent', color: T.purple, border: `1px solid ${T.purple}`, borderRadius: 8, fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}>🤝 Quiero ayuda</button>
-          {saved
-            ? <span style={{ fontSize: 13, color: T.green, fontWeight: 700 }}>✅ Guardada</span>
+          {saved || estado
+            ? <span style={{ fontSize: 13, color: estado?.color || T.green, fontWeight: 700 }}>{estado ? `${estado.icon} ${estado.label}` : '✅ Guardada'}</span>
             : <button onClick={onSave} style={{ padding: '7px 16px', background: T.gold, color: T.inkOnAccent, border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>+ Guardar</button>}
         </div>
       </div>
@@ -735,7 +739,9 @@ function Modal({ onClose, children, wide }: { onClose: () => void; children: Rea
 
 // ─── GRANT FORM ───────────────────────────────────────────────────────────────
 function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
-  const [tab, setTab] = useState('ia')
+  // Desde el expediente se llega con un estado ya puesto (presentada…): eso se
+  // apunta a mano, no tiene sentido empezar por el análisis con IA.
+  const [tab, setTab] = useState(initial?.status && !initial?.id ? 'manual' : 'ia')
   const [input, setInput] = useState('')
   const [load, setLoad] = useState(false)
   const [err, setErr] = useState('')
@@ -746,6 +752,7 @@ function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
     resumen: '', requisitos: '', documentacion: '',
     url: '', url_bases: '', elegibilidad: '',
     status: 'pendiente', prioridad: 2, notas: '',
+    importe_solicitado: '', resultado_importe: '', resultado_fecha: '',
     org_id: activeOrgId || '',
     ...initial,
     // tags se normaliza a string (la BD lo guarda como array)
@@ -874,6 +881,16 @@ function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
                   <option value={3}>⚪ Baja</option>
                 </select></div>
             </div>
+            {['presentada', 'resuelta_positiva', 'resuelta_negativa'].includes(form.status) && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, padding: 12, borderRadius: 10, background: C.greenLight }}>
+                <div><label style={lbl2}>Importe solicitado</label>
+                  <input value={form.importe_solicitado || ''} onChange={set('importe_solicitado')} style={inp2} placeholder="12.000 €" /></div>
+                <div><label style={lbl2}>Importe concedido</label>
+                  <input value={form.resultado_importe || ''} onChange={set('resultado_importe')} style={inp2} placeholder={form.status === 'resuelta_negativa' ? '—' : '10.000 €'} disabled={form.status === 'presentada'} /></div>
+                <div><label style={lbl2}>Fecha de resolución</label>
+                  <input type="date" value={form.resultado_fecha || ''} onChange={set('resultado_fecha')} style={inp2} disabled={form.status === 'presentada'} /></div>
+              </div>
+            )}
             <div><label style={lbl2}>Etiquetas (separadas por comas)</label>
               <input value={form.tags} onChange={set('tags')} style={inp2} placeholder="digitalización, i+d, sostenibilidad" /></div>
             <div><label style={lbl2}>Notas</label>
@@ -886,6 +903,10 @@ function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
         {tab === 'manual' && (
           <button onClick={() => onSave({
             ...form,
+            // importe_solicitado es de la migración 020: solo se manda si hay
+            // algo, para que guardar siga funcionando en una base sin ella.
+            importe_solicitado: (form.importe_solicitado || initial?.importe_solicitado) ? (form.importe_solicitado || null) : undefined,
+            resultado_importe: form.resultado_importe || null,
             tags: form.tags ? form.tags.split(',').map((t: string) => t.trim()).filter(Boolean) : [],
             prioridad: parseInt(form.prioridad as any) || 2,
           })} disabled={!form.titulo.trim()} style={{
@@ -1116,7 +1137,9 @@ export default function Dashboard() {
   const [hideClosed, setHideClosed] = useState(true)
   const [search, setSearch] = useState('')
   const [view, setView] = useState<'grid' | 'list'>('grid')
-  const [mode, setMode] = useState<'grants' | 'suggestions'>('grants')
+  const [mode, setMode] = useState<'grants' | 'suggestions' | 'expediente'>('grants')
+  const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES)
+  const [addPreset, setAddPreset] = useState<Partial<Grant> | null>(null)
   const [suggestions, setSuggestions] = useState<any[]>([])
   const [loadingSug, setLoadingSug] = useState(false)
   const [savedSug, setSavedSug] = useState<Set<string>>(new Set())
@@ -1152,6 +1175,13 @@ export default function Dashboard() {
 
   const persist = useCallback(async (updated: Grant[]) => { setGrants(updated) }, [])
 
+  // Vuelve a leer las convocatorias del usuario (tras traer concesiones de la BDNS).
+  async function reloadGrants() {
+    if (!user) return
+    const { data } = await sb.from('grants').select('*').eq('user_id', user.id).order('plazo_solicitud', { ascending: true, nullsFirst: false })
+    if (data) setGrants(data)
+  }
+
   async function handleSaveGrant(form: any) {
     const orgId = form.org_id || activeOrgId || null
     // Solo aceptamos fechas con formato YYYY-MM-DD; '', 'null' o basura → null
@@ -1180,8 +1210,9 @@ export default function Dashboard() {
       if (error) { alert('No se pudo guardar: ' + error.message); return }
       if (data) {
         persist([data, ...grants])
-        // Llevar la vista a donde está la convocatoria recién guardada
-        setMode('grants'); setFilter('all'); setSearch('')
+        // Llevar la vista a donde está la convocatoria recién guardada. Si se
+        // apuntó desde el expediente (presentada/resuelta), se queda ahí.
+        if (mode !== 'expediente') { setMode('grants'); setFilter('all'); setSearch('') }
         if (data.org_id) setActiveOrgId(data.org_id)
       }
     }
@@ -1322,7 +1353,7 @@ export default function Dashboard() {
 
         {/* Mode tabs: mis convocatorias / sugeridas BDNS */}
         <div style={{ display: 'flex', gap: 6, padding: '16px 24px 0' }}>
-          {([['grants', '📋 Mis convocatorias'], ['suggestions', '✨ Sugeridas para ti']] as const).map(([m, label]) => (
+          {([['grants', '📋 Mis convocatorias'], ['suggestions', '✨ Buscador'], ['expediente', '🗂️ Expediente']] as const).map(([m, label]) => (
             <button key={m} onClick={() => setMode(m)} style={{
               padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700,
               background: mode === m ? (m === 'suggestions' ? T.purpleSoft : T.bgCard) : 'transparent',
@@ -1383,6 +1414,13 @@ export default function Dashboard() {
               ))}
             </div>
           </>
+        ) : mode === 'expediente' ? (
+          !activeOrg
+            ? <div style={{ padding: '56px 24px', textAlign: 'center', color: T.inkMuted }}>Selecciona un cliente en la barra lateral para ver su expediente.</div>
+            : <Expediente key={activeOrg.id} org={activeOrg} grants={visibleByOrg}
+                onOpen={g => setSelected(g)}
+                onAdd={status => { setAddPreset({ status, org_id: activeOrg.id }); setModal('add') }}
+                onReload={reloadGrants} />
         ) : (
           /* Sugeridas para ti (catálogo BDNS) */
           <div style={{ padding: '16px 24px 32px' }}>
@@ -1401,13 +1439,16 @@ export default function Dashboard() {
               </div>
             ) : (() => {
               const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 } as React.CSSProperties
+              const lista = aplicarFiltros(suggestions, filtros)
               return (
                 <div>
-                  <div style={{ margin: '4px 0 12px' }}>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: T.ink }}>🎯 Para tu sector ({suggestions.length})</div>
-                    <div style={{ fontSize: 12, color: T.inkMuted, marginTop: 2 }}>Afines a tu CNAE/IAE o a tu actividad.</div>
+                  <BarraFiltros filtros={filtros} setFiltros={setFiltros} lista={suggestions} />
+                  <div style={{ margin: '4px 0 12px', fontSize: 13, color: T.inkLight }}>
+                    <strong style={{ color: T.ink }}>{lista.length}</strong> de {suggestions.length} que puede pedir {activeOrg.name}
                   </div>
-                  <div style={grid}>{suggestions.map(c => <SuggestionCard key={c.codigo_bdns} c={c} saved={savedSug.has(c.codigo_bdns)} onSave={() => handleSaveSuggestion(c)} onLead={() => { track('tramitar_abierto', { fuente: c.fuente || 'bdns' }); setLeadFor({ ...c, grant_titulo: c.titulo }) }} />)}</div>
+                  {lista.length === 0
+                    ? <div style={{ textAlign: 'center', padding: '40px 24px', color: T.inkMuted, fontSize: 13 }}>Ninguna cumple estos filtros. Prueba a quitar alguno.</div>
+                    : <div style={grid}>{lista.map(c => <SuggestionCard key={c.codigo_bdns} c={c} saved={savedSug.has(c.codigo_bdns)} onSave={() => handleSaveSuggestion(c)} onLead={() => { track('tramitar_abierto', { fuente: c.fuente || 'bdns' }); setLeadFor({ ...c, grant_titulo: c.titulo }) }} />)}</div>}
                 </div>
               )
             })()}
@@ -1434,8 +1475,9 @@ export default function Dashboard() {
 
       {/* MODALS */}
       {modal === 'add' && (
-        <Modal onClose={() => setModal(null)}>
-          <GrantForm orgs={orgs} activeOrgId={activeOrgId} onSave={handleSaveGrant} onClose={() => setModal(null)} />
+        <Modal onClose={() => { setModal(null); setAddPreset(null) }}>
+          <GrantForm initial={addPreset || undefined} orgs={orgs} activeOrgId={activeOrgId}
+            onSave={async (f: any) => { await handleSaveGrant(f); setAddPreset(null) }} onClose={() => { setModal(null); setAddPreset(null) }} />
         </Modal>
       )}
       {modal === 'edit' && selected && (

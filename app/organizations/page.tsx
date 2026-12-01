@@ -93,6 +93,7 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
     anio_constitucion: initial?.anio_constitucion?.toString() || '',
     actividad: initial?.actividad || '',
     keywords: initial?.keywords || '',
+    nif: initial?.nif || '',
     color: initial?.color || ORG_COLORS[0],
     emoji: initial?.emoji || '🏢',
   })
@@ -186,6 +187,11 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
             <label style={lbl}>Año de constitución</label>
             <input type="number" value={form.anio_constitucion} onChange={set('anio_constitucion')} style={inp} placeholder="2018"/>
           </div>
+          <div>
+            <label style={lbl}>NIF / CIF</label>
+            <input value={form.nif} onChange={set('nif')} style={inp} placeholder="B12345678"/>
+            <p style={{margin:'4px 0 0',fontSize:11,color:C.muted}}>Para traer de la BDNS las ayudas que ya le han concedido.</p>
+          </div>
         </div>
 
         <div>
@@ -205,6 +211,10 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
           <button onClick={onClose} style={{padding:'9px 20px',border:`1px solid ${C.parchmentDark}`,
             borderRadius:6,background:'none',color:C.slate,cursor:'pointer',fontSize:14}}>Cancelar</button>
           <button onClick={()=>onSave({...form,
+            // El NIF solo viaja si hay algo que guardar o borrar: así el
+            // formulario sigue funcionando en una base sin la migración 020.
+            nif: undefined,
+            ...((form.nif.trim() || initial?.nif) ? { nif: form.nif.trim().toUpperCase().replace(/[\s.\-]/g,'') || null } : {}),
             empleados:form.empleados?parseInt(form.empleados):null,
             anio_constitucion:form.anio_constitucion?parseInt(form.anio_constitucion):null,
             cnae: form.cnaes[0] || null,

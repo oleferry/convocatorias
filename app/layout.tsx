@@ -50,7 +50,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: { default: TITLE, template: `%s · ${SITE_NAME}` },
   description: DESCRIPTION,
-  icons: { icon: '/logo.png', apple: '/logo.png' },
+  // iOS exige un PNG cuadrado y opaco de 180×180 para el icono de la pantalla
+  // de inicio; logo.png (245×271, transparente) no le valía.
+  icons: {
+    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  appleWebApp: { capable: true, title: 'DamePerras', statusBarStyle: 'black-translucent' },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
