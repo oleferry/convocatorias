@@ -402,6 +402,20 @@ export function matchGrant(c: PublicGrantRow, org: Organization, todayISO: strin
   }
   if (sectorMatch) { score += 45; reasons.push('Tu sector encaja') }
 
+  // Filtro duro: si la convocatoria está ACOTADA a unos sectores concretos y el
+  // tuyo no está entre ellos, no puedes pedirla — por muchas palabras que casen.
+  // Así le llegaban a una óptica (CNAE 47, IAE 659.3) las ayudas del ICAA a la
+  // producción de largometrajes (sector 59): la descripción de ese sector dice
+  // "Producción cinematográfica, de vídeo… grabación de sonido…", y bastaba con
+  // que el perfil mencionara "producción" y "sonido" (audiología) para sumar las
+  // dos palabras clave que exige la compuerta final. La lista de sectores de la
+  // BDNS es la actividad subvencionable: si es corta y no es la tuya, no hay
+  // palabra que lo arregle. Sin CNAE/IAE en el perfil no se puede juzgar, y se
+  // deja pasar a las señales de siempre.
+  if (focused && (divs.size || letters.size) && !sectorMatch) {
+    return { match: false, score: 0, reasons: [], tier: null }
+  }
+
   // ── Señal 2: tipo de beneficiario ──
   const benefMatch = beneficiarioEncaja(c.beneficiarios, org.tipo_entidad)
   if (benefMatch) { score += 25; reasons.push('Encaja con tu tipo de entidad') }

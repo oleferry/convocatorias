@@ -386,8 +386,8 @@ bot.onText(/^\/sugerencias\b/, async (msg) => {
   const [{ data: bdns }, { data: radar }, { data: saved }] = await Promise.all([
     sb.from('convocatorias_publicas').select('*')
       .not('fecha_fin', 'is', null).gte('fecha_fin', today)
-      .or(`nivel1.eq.ESTATAL,ccaa.eq.${org.ccaa}`).limit(400),
-    sb.from('convocatorias_publicas').select('*').neq('fuente', 'bdns').limit(150),
+      .or(`nivel1.eq.ESTATAL,ccaa.eq.${org.ccaa}`).limit(1000),
+    sb.from('convocatorias_publicas').select('*').neq('fuente', 'bdns').limit(1000),
     sb.from('grants').select('codigo_bdns').eq('user_id', user.id).not('codigo_bdns', 'is', null),
   ])
   const savedSet = new Set((saved || []).map(g => g.codigo_bdns))

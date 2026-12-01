@@ -26,13 +26,16 @@ export async function GET(req: NextRequest) {
 
   // 1) BDNS: abiertas, con plazo futuro, estatales o de la CCAA del perfil.
   // 2) Radar (privadas/europeas): siempre, sin exigir plazo.
+  // Ojo con el límite: ordena por plazo y corta ANTES de pasar por el matching.
+  // Con 300-400 se quedaban fuera justo las más nuevas (las de plazo más largo)
+  // en las comunidades con más catálogo (Cataluña: ~350 abiertas con las estatales).
   const [bdns, radar] = await Promise.all([
     supabase.from('convocatorias_publicas').select('*')
       .not('fecha_fin', 'is', null).gte('fecha_fin', today)
       .or(`nivel1.eq.ESTATAL,ccaa.eq.${ccaa}`)
-      .order('fecha_fin', { ascending: true }).limit(400),
+      .order('fecha_fin', { ascending: true }).limit(1000),
     supabase.from('convocatorias_publicas').select('*')
-      .neq('fuente', 'bdns').limit(150),
+      .neq('fuente', 'bdns').limit(1000),
   ])
   if (bdns.error) return NextResponse.json({ error: bdns.error.message, suggestions: [] }, { status: 500 })
   const candidates = [...(bdns.data || []), ...(radar.data || [])]

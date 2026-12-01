@@ -289,6 +289,13 @@ function matchGrant(c, org, todayISO) {
   }
   if (sectorMatch) { score += 45; reasons.push('Tu sector encaja') }
 
+  // Filtro duro: convocatoria acotada a sectores concretos que no son el tuyo
+  // → fuera, aunque casen palabras (óptica recibiendo ayudas a largometrajes).
+  // Espejo de lib/matching.ts.
+  if (focused && (divs.size || letters.size) && !sectorMatch) {
+    return { match: false, score: 0, reasons: [], tier: null }
+  }
+
   const benefMatch = beneficiarioEncaja(c.beneficiarios, org.tipo_entidad)
   if (benefMatch) { score += 25; reasons.push('Encaja con tu tipo de entidad') }
 

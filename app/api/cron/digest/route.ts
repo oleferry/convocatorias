@@ -145,10 +145,13 @@ async function pickForUser(sb: any, user: any, today: string, max = 8, incluirEn
   const skip = new Set([...(saved || []), ...(sent || [])].map((r: any) => r.codigo_bdns))
   const byCode = new Map<string, any>()
   for (const org of orgs as Organization[]) {
+    // Ojo con el límite: ordena por plazo y corta ANTES de pasar por el matching.
+    // Con 300-400 se quedaban fuera justo las más nuevas (las de plazo más largo)
+    // en las comunidades con más catálogo (Cataluña: ~350 abiertas con las estatales).
     const [bdns, radar] = await Promise.all([
       sb.from('convocatorias_publicas').select('*').not('fecha_fin', 'is', null).gte('fecha_fin', today)
-        .or(`nivel1.eq.ESTATAL,ccaa.eq.${org.ccaa}`).order('fecha_fin', { ascending: true }).limit(300),
-      sb.from('convocatorias_publicas').select('*').neq('fuente', 'bdns').limit(150),
+        .or(`nivel1.eq.ESTATAL,ccaa.eq.${org.ccaa}`).order('fecha_fin', { ascending: true }).limit(1000),
+      sb.from('convocatorias_publicas').select('*').neq('fuente', 'bdns').limit(1000),
     ])
     for (const c of [...(bdns.data || []), ...(radar.data || [])] as PublicGrantRow[]) {
       if (skip.has(c.codigo_bdns)) continue
