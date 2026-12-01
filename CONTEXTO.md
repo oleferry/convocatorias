@@ -642,9 +642,10 @@ numéricos y esos tres prefijos.
   todo). No duplica (`bdns_concesion_id`) y si la convocatoria ya estaba apuntada a mano,
   la pasa a concedida.
 - **Migración `020_expediente.sql`** (NIF en `organizations`; `importe_solicitado` y
-  `bdns_concesion_id` en `grants`; source `bdns_concesion`). **Hay que aplicarla antes o
-  a la vez que se despliega**; los formularios solo mandan las columnas nuevas si tienen valor,
-  para no romperse si aún no está.
+  `bdns_concesion_id` en `grants`; source `bdns_concesion`). **Aplicada en producción el
+  01/12/2026** a mano desde el SQL Editor de Supabase (el conector de Supabase de las
+  sesiones de código no llega a esta base: solo ve la organización de Gafasvan). Los
+  formularios solo mandan las columnas nuevas si tienen valor.
 - **Iconos:** `apple-touch-icon.png` 180×180 opaco, `icon-192/512`, `favicon.ico` y
   `app/manifest.ts`. `logo.png` (245×271, transparente) no le valía a iOS.
 - Next 14.2.3 → 14.2.35. Candidatos del matching: de 300-400 a 1000.
