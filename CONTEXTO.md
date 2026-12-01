@@ -475,9 +475,9 @@ sí funciona sin claves. Si ves ese error, no es un bug: te faltan las variables
 
 ### Pendiente de seguridad
 
-> ⚠️ **Rotar `CRON_SECRET`.** Circuló en texto plano en varias conversaciones de trabajo.
-> Es la llave que dispara cualquier `/api/cron/*`, **incluido el digest que manda correos a
-> todos los registrados**. Se cambia en Vercel y no hace falta tocar código.
+> ✅ **`CRON_SECRET` rotado el 01/12/2026** (la anterior circuló en texto plano). La nueva solo
+> está en Vercel; los crons de Vercel la envían solos. Si algún servicio externo llamaba a
+> `/api/cron/*` con `?key=`, ha dejado de funcionar y necesita la nueva.
 
 ---
 
@@ -584,7 +584,7 @@ Ordenado por lo que de verdad mueve la aguja, no por lo que es más entretenido 
 
 ### 2. Seguridad
 
-- **Rotar `CRON_SECRET`** (sección 11).
+- ~~Rotar `CRON_SECRET`~~: hecho el 01/12/2026 (sección 11).
 
 ### 3. Verificaciones abiertas
 
