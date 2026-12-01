@@ -621,3 +621,31 @@ numéricos y esos tres prefijos.
 | ¿Va la ingesta al día? | `bdns_sync_state.last_fecha_recepcion` |
 | ¿Qué variables de entorno hacen falta? | `.env.local.example` |
 | ¿Qué se decidió y por qué? | Los comentarios del código y `git log` (mensajes largos, en español) |
+
+---
+
+## 16. Cambios del 01/12/2026
+
+- **Matching:** una convocatoria acotada a ≤ 8 sectores que no incluyen el CNAE/IAE del
+  perfil queda fuera, por muchas palabras que casen (a una óptica le llegaban las del ICAA
+  a largometrajes: "producción" + "sonido" de la descripción del sector 59). En los dos
+  sitios, `lib/matching.ts` y `bot/matching.js`.
+- **Buscador** (pestaña "Buscador" del panel): filtros de ámbito, provincia, plazo, importe
+  por beneficiario, tipo (leído del título), sector, texto y orden, en `app/dashboard/buscador.tsx`.
+  Trabajan en el navegador sobre la lista entera; `/api/suggestions` ya no recorta a 60.
+  Lo **presentado, concedido o denegado por ese cliente** no sale; lo guardado sale marcado.
+- **Expediente por cliente** (pestaña "Expediente", `app/dashboard/Expediente.tsx`): sus
+  presentadas, concedidas y denegadas con entidad, importe solicitado y concedido, totales,
+  % de éxito y exportación a CSV. No es tabla nueva: son `grants` con esos estados.
+- **Concesiones de la BDNS por NIF** (`lib/concesiones.ts`, `POST /api/concesiones`):
+  `GET /concesiones/busqueda?nifCif=…` (ojo: con `nif` la API ignora el filtro y devuelve
+  todo). No duplica (`bdns_concesion_id`) y si la convocatoria ya estaba apuntada a mano,
+  la pasa a concedida.
+- **Migración `020_expediente.sql`** (NIF en `organizations`; `importe_solicitado` y
+  `bdns_concesion_id` en `grants`; source `bdns_concesion`). **Aplicada en producción el
+  01/12/2026** a mano desde el SQL Editor de Supabase (el conector de Supabase de las
+  sesiones de código no llega a esta base: solo ve la organización de Gafasvan). Los
+  formularios solo mandan las columnas nuevas si tienen valor.
+- **Iconos:** `apple-touch-icon.png` 180×180 opaco, `icon-192/512`, `favicon.ico` y
+  `app/manifest.ts`. `logo.png` (245×271, transparente) no le valía a iOS.
+- Next 14.2.3 → 14.2.35. Candidatos del matching: de 300-400 a 1000.
