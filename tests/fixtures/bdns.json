@@ -1,0 +1,224 @@
+[
+ {
+  "codigo_bdns": "944671",
+  "titulo": "Resolución de 25 de noviembre de 2026, de la Dirección General del Instituto de la Cinematografía y de las Artes Audiovisuales, O.A., por la que se convocan para el año 2027 ayudas selectivas para la producción de largometrajes sobre proyecto.",
+  "tipo_convocatoria": "Concurrencia competitiva - canónica",
+  "nivel1": "ESTATAL",
+  "ccaa": null,
+  "organo": "INSTITUTO DE LA CINEMATOGRAFÍA Y DE LAS ARTES AUDIOVISUALES",
+  "finalidad": "Cultura",
+  "beneficiarios": [
+   "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+  ],
+  "sectores": [
+   {
+    "codigo": "59",
+    "descripcion": "Producción cinematográfica, de vídeo y de programas de televisión, grabación de sonido y edición musical"
+   }
+  ],
+  "regiones": [
+   "ES - ESPAÑA "
+  ],
+  "fecha_fin": "2027-03-18",
+  "fuente": "bdns"
+ },
+ {
+  "codigo_bdns": "945164",
+  "titulo": "Resolución de 26 de noviembre de 2026 del Instituto de la Cinematografía y de las Artes Audiovisuales por la que se convocan ayudas a la distribución de películas de largometraje y conjuntos de cortometrajes comunitarios e iberoamericanos para el año 2027",
+  "tipo_convocatoria": "Concurrencia competitiva - canónica",
+  "nivel1": "ESTATAL",
+  "ccaa": null,
+  "organo": "INSTITUTO DE LA CINEMATOGRAFÍA Y DE LAS ARTES AUDIOVISUALES",
+  "finalidad": "Cultura",
+  "beneficiarios": [
+   "GRAN EMPRESA",
+   "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+  ],
+  "sectores": [
+   {
+    "codigo": "59.1",
+    "descripcion": "Actividades cinematográficas, de vídeo y de programas de televisión"
+   }
+  ],
+  "regiones": [
+   "ES - ESPAÑA "
+  ],
+  "fecha_fin": "2027-06-30",
+  "fuente": "bdns"
+ },
+ {
+  "codigo_bdns": "899822",
+  "titulo": "Resolución de 16 de abril de 2026, del Organismo Autónomo Instituto de la Cinematografía y de las Artes Audiovisuales, por la que se convocan ayudas a la distribución internacional de películas cinematográficas españolas correspondiente al año 2026",
+  "tipo_convocatoria": "Concurrencia competitiva - canónica",
+  "nivel1": "ESTATAL",
+  "ccaa": null,
+  "organo": "INSTITUTO DE LA CINEMATOGRAFÍA Y DE LAS ARTES AUDIOVISUALES",
+  "finalidad": "Cultura",
+  "beneficiarios": [
+   "GRAN EMPRESA",
+   "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+  ],
+  "sectores": [
+   {
+    "codigo": "59",
+    "descripcion": "Producción cinematográfica, de vídeo y de programas de televisión, grabación de sonido y edición musical"
+   }
+  ],
+  "regiones": [
+   "ES - ESPAÑA "
+  ],
+  "fecha_fin": "2027-06-30",
+  "fuente": "bdns"
+ },
+ {
+  "codigo_bdns": "941955",
+  "titulo": "Resolución de 12 de noviembre de 2026 de la Dirección General del Instituto de la Cinematografía y de las Artes Audiovisuales, por la que se convocan para el año 2027 ayudas a la producción de cortometrajes realizados.",
+  "tipo_convocatoria": "Concurrencia competitiva - canónica",
+  "nivel1": "ESTATAL",
+  "ccaa": null,
+  "organo": "INSTITUTO DE LA CINEMATOGRAFÍA Y DE LAS ARTES AUDIOVISUALES",
+  "finalidad": "Cultura",
+  "beneficiarios": [
+   "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+  ],
+  "sectores": [
+   {
+    "codigo": "59.1",
+    "descripcion": "Actividades cinematográficas, de vídeo y de programas de televisión"
+   }
+  ],
+  "regiones": [
+   "ES - ESPAÑA "
+  ],
+  "fecha_fin": "2027-04-16",
+  "fuente": "bdns"
+ },
+ {
+  "codigo_bdns": "944854",
+  "titulo": "Resolución de 25 de noviembre de 2026, de la Secretaría de Estado de Vivienda y Agenda Urbana, por la que se convocan las ayudas para la difusión, el fomento y la investigación de la arquitectura correspondientes al año 2026.",
+  "tipo_convocatoria": "Concurrencia competitiva - canónica",
+  "nivel1": "ESTATAL",
+  "ccaa": null,
+  "organo": "DIRECCIÓN GENERAL DE AGENDA URBANA Y ARQUITECTURA",
+  "finalidad": "Cultura",
+  "beneficiarios": [
+   "PERSONAS FÍSICAS QUE NO DESARROLLAN ACTIVIDAD ECONÓMICA",
+   "PERSONAS JURÍDICAS QUE NO DESARROLLAN ACTIVIDAD ECONÓMICA",
+   "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+  ],
+  "sectores": [
+   {
+    "codigo": "91",
+    "descripcion": "Actividades de bibliotecas, archivos, museos y otras actividades culturales"
+   },
+   {
+    "codigo": "43",
+    "descripcion": "Actividades de construcción especializada"
+   },
+   {
+    "codigo": "90",
+    "descripcion": "Actividades de creación artística y artes escénicas"
+   },
+   {
+    "codigo": "93",
+    "descripcion": "Actividades deportivas, recreativas y de entretenimiento"
+   },
+   {
+    "codigo": "68",
+    "descripcion": "Actividades inmobiliarias "
+   },
+   {
+    "codigo": "84",
+    "descripcion": "Administración pública y defensa; seguridad social obligatoria"
+   },
+   {
+    "codigo": "18",
+    "descripcion": "Artes gráficas y reproducción de soportes grabados"
+   },
+   {
+    "codigo": "41",
+    "descripcion": "Construcción de edificios"
+   },
+   {
+    "codigo": "85",
+    "descripcion": "Educación"
+   },
+   {
+    "codigo": "42",
+    "descripcion": "Ingeniería civil"
+   },
+   {
+    "codigo": "72",
+    "descripcion": "Investigación y desarrollo"
+   },
+   {
+    "codigo": "74",
+    "descripcion": "Otras actividades profesionales, científicas y técnicas"
+   },
+   {
+    "codigo": "81",
+    "descripcion": "Servicios a edificios y actividades de jardinería"
+   },
+   {
+    "codigo": "80",
+    "descripcion": "Servicios de investigación y seguridad"
+   },
+   {
+    "codigo": "71",
+    "descripcion": "Servicios técnicos de arquitectura e ingeniería; ensayos y análisis técnicos"
+   }
+  ],
+  "regiones": [
+   "ES - ESPAÑA "
+  ],
+  "fecha_fin": "2027-01-29",
+  "fuente": "bdns"
+ },
+ {
+  "codigo_bdns": "941239",
+  "titulo": "Resolución de 6 de noviembre de 2026 de la Presidencia del CDTI E.P.E. por la que se aprueba la convocatoria para el año 2026 del procedimiento de concesión de ayudas destinadas a proyectos INNTERCONECTA-STEP, cofinanciada por FEDER",
+  "tipo_convocatoria": "Concurrencia competitiva - canónica",
+  "nivel1": "ESTATAL",
+  "ccaa": null,
+  "organo": "CENTRO PARA EL DESARROLLO TECNOLÓGICO Y LA INNOVACIÓN E.P.E",
+  "finalidad": "Investigación, desarrollo e innovación",
+  "beneficiarios": [
+   "GRAN EMPRESA",
+   "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+  ],
+  "sectores": [
+   {
+    "codigo": "72",
+    "descripcion": "Investigación y desarrollo"
+   }
+  ],
+  "regiones": [
+   "ES - ESPAÑA "
+  ],
+  "fecha_fin": "2026-12-23",
+  "fuente": "bdns"
+ },
+ {
+  "codigo_bdns": "946012",
+  "titulo": "Convocatoria instrumental Ellas+ 2026 Hacia redes de cuidado con perspectiva de género en barrios populares de la provincia de Buenos Aires, Argentina",
+  "tipo_convocatoria": "Concesión directa - instrumental",
+  "nivel1": "ESTATAL",
+  "ccaa": null,
+  "organo": "AGENCIA ESTATAL AGENCIA ESPAÑOLA DE COOPERACIÓN INTERNACIONAL PARA EL DESARROLLO",
+  "finalidad": "Cooperación internacional para el desarrollo y cultural",
+  "beneficiarios": [
+   "PERSONAS JURÍDICAS QUE NO DESARROLLAN ACTIVIDAD ECONÓMICA"
+  ],
+  "sectores": [
+   {
+    "codigo": "V",
+    "descripcion": "ORGANISMOS EXTRATERRITORIALES"
+   }
+  ],
+  "regiones": [
+   "XXXX - TODO EL MUNDO"
+  ],
+  "fecha_fin": "2026-12-31",
+  "fuente": "bdns"
+ }
+]

@@ -127,6 +127,19 @@ const IAE_ESPECIALES: Record<string, string> = {
   A041:  'R',  // Maestros y directores de música
 }
 
+// Divisiones que describen la actividad subvencionada y no el sector de quien
+// la pide: 72, investigación y desarrollo. Ver matchGrant.
+const SECTORES_TRANSVERSALES = new Set(['72'])
+
+// División CNAE (2 dígitos) de los IAE profesionales y artísticos que la tienen
+// clara. Con la división se puede comparar contra convocatorias que la dan en
+// número; con la letra sola, un programador (J) casaba con el cine (59, también J).
+const IAE_DIVISION: Record<string, string> = {
+  P411: '86', P421: '86', P451: '75', P460: '86', P321: '71', P411A: '71',
+  P731: '69', P741: '69', P742: '69', P751: '73', P763: '62', P776: '70',
+  P861: '90', A011: '90', A032: '90', A041: '90',
+}
+
 // IAE: división (1er dígito del epígrafe, sección empresarial) → letra de sección
 // CNAE aproximada, para que elegir IAE también alimente el cruce por sector.
 function iaeSectionLetter(epigrafe: string): string | null {
@@ -392,23 +405,41 @@ export function matchGrant(c: PublicGrantRow, org: Organization, todayISO: strin
 
   // ── Divisiones y letras de sección del perfil (CNAE + IAE) ──
   const divs = new Set<string>()
-  const letters = new Set<string>()
+  const letters = new Set<string>()      // de CNAE y de IAE
+  const lettersIae = new Set<string>()   // solo de IAE (que no trae división)
   const addCnae = (v: any) => { const d = String(v).replace(/\D/g, '').slice(0, 2); if (d) { divs.add(d); const L = sectionLetter(d); if (L) letters.add(L) } }
+  const addIae = (v: any) => {
+    const d = IAE_DIVISION[String(v || '').trim().toUpperCase()]
+    if (d) { divs.add(d); const L = sectionLetter(d); if (L) letters.add(L); return }
+    const L = iaeSectionLetter(v); if (L) { letters.add(L); lettersIae.add(L) }
+  }
   for (const code of (org.cnaes || [])) addCnae(code)
   if (org.cnae) addCnae(org.cnae)
-  for (const ep of (org.iaes || [])) { const L = iaeSectionLetter(ep); if (L) letters.add(L) }
-  if (org.iae) { const L = iaeSectionLetter(org.iae); if (L) letters.add(L) }
+  for (const ep of (org.iaes || [])) addIae(ep)
+  if (org.iae) addIae(org.iae)
 
   // ── Señal 1: sector (división numérica o letra). Listas ≥ 9 = "todos" ⇒ no cuenta ──
   let sectorMatch = false
-  const sect = c.sectores || []
-  const focused = sect.length > 0 && sect.length <= 8
+  // Listas de 9 o más = "todos los sectores": no acotan. Y la I+D (división 72)
+  // es transversal: la BDNS la pone en convocatorias de I+D que puede presentar
+  // una empresa de cualquier sector (INNTERCONECTA del CDTI), porque describe la
+  // actividad subvencionada, no a quién va. No cuenta ni para acotar ni como
+  // coincidencia de sector.
+  const todas = c.sectores || []
+  const sect = todas.filter(s => !SECTORES_TRANSVERSALES.has(String(s.codigo || '').replace(/\D/g, '').slice(0, 2)))
+  const focused = todas.length <= 8 && sect.length > 0
   if (focused && (divs.size || letters.size)) {
     for (const s of sect) {
       const code = (s.codigo || '').trim()
       if (/^\d/.test(code)) {
+        // La convocatoria da la DIVISIÓN (59, 47…): se compara la división, no la
+        // letra de sección. La letra junta cosas que no tienen nada que ver: la J
+        // es a la vez cine (59) y programación (62), y una empresa de software
+        // recibía las ayudas del ICAA a largometrajes como "Tu sector encaja".
+        // Solo si el perfil no tiene CNAE (solo IAE, que no da división) se
+        // recurre a la letra, que es lo único que hay.
         const d = code.replace(/\D/g, '').slice(0, 2)
-        if (divs.has(d) || letters.has(sectionLetter(d) || '')) { sectorMatch = true; break }
+        if (divs.has(d) || (!divs.size && lettersIae.has(sectionLetter(d) || ''))) { sectorMatch = true; break }
       } else if (letters.has(code.slice(0, 1).toUpperCase())) { sectorMatch = true; break }
     }
   }
@@ -461,7 +492,7 @@ export function matchGrant(c: PublicGrantRow, org: Organization, todayISO: strin
     // en una ayuda a centros especiales de empleo.
     const hay = strip([
       c.titulo, c.finalidad,
-      ...(focused ? (c.sectores || []).map(s => s.descripcion) : []),
+      ...(focused ? sect.map(s => s.descripcion) : []),
       ...(c.beneficiarios || []),
     ].join(' '))
     // Palabra completa, no subcadena: evita casar "pan" dentro de "compañía".
