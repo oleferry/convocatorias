@@ -665,4 +665,7 @@ numéricos y esos tres prefijos.
 - **Dos palabras de actividad genérica** (producción, distribución, venta…) no bastan para
   sugerir sin sector: hace falta una propia (#12).
 - **`npm test`** con convocatorias reales en `tests/fixtures/bdns.json`.
+- **Icono de app amarillo** (el perro sobre #E6A800, como el icono del kit de marca), generado
+  con `scripts/iconos.py`. Va en `public/icons/…-v2.png`: iOS guarda el icono por URL y no lo
+  vuelve a pedir, así que para cambiarlo hay que subir la versión del nombre.
 
