@@ -77,6 +77,18 @@ export const STOP_TOKENS = new Set([
   'crecer', 'aprender', 'descubrir', 'compartir', 'disfrutar', 'acompanamiento',
   'autonomia', 'estimulos', 'pequeno', 'propio', 'lleno', 'acogedor', 'dirigido',
   'realizacion', 'participacion', 'formacion', 'campos', 'edicion', 'estudios',
+  'marcas', 'mejores', 'clientes',
+])
+
+// Palabras de actividad que tiene cualquier negocio: dicen QUÉ hace (produce,
+// distribuye, vende, repara), no A QUÉ se dedica. Siguen contando como palabra
+// clave, pero dos de estas solas no bastan para sugerir: una óptica sin CNAE
+// que "produce lentes y distribuye monturas" casaba con "ayudas a la
+// distribución de películas" (sector 59, "Producción cinematográfica…").
+// Hace falta al menos una palabra propia ("gafas", "largometrajes").
+export const GENERICAS_ACTIVIDAD = new Set([
+  'produccion', 'distribucion', 'fabricacion', 'comercializacion', 'elaboracion',
+  'venta', 'ventas', 'reparacion', 'mantenimiento', 'instalacion', 'instalaciones', 'taller',
 ])
 
 // CNAE: división (2 dígitos) → letra de sección. La BDNS etiqueta los sectores
@@ -439,7 +451,7 @@ export function matchGrant(c: PublicGrantRow, org: Organization, todayISO: strin
   const profileTokens = new Set([...tokens(org.keywords), ...tokens(org.actividad), ...tokens(org.cnae_desc), ...tokens(org.iae_desc)])
   for (const t of STOP_TOKENS) profileTokens.delete(t)
   for (const geo of [org.ccaa, org.provincia, org.municipio]) for (const t of tokens(geo)) profileTokens.delete(t)
-  let kwHits = 0
+  let kwHits = 0, kwEspecificas = 0
   if (profileTokens.size) {
     // Las descripciones de sector solo cuentan si la lista está ACOTADA (mismo
     // criterio que 'focused' arriba). Si la convocatoria lista los 21 sectores
@@ -454,7 +466,7 @@ export function matchGrant(c: PublicGrantRow, org: Organization, todayISO: strin
     ].join(' '))
     // Palabra completa, no subcadena: evita casar "pan" dentro de "compañía".
     for (const t of profileTokens) {
-      if (new RegExp(`(^|[^a-z0-9])${t}([^a-z0-9]|$)`).test(hay)) kwHits++
+      if (new RegExp(`(^|[^a-z0-9])${t}([^a-z0-9]|$)`).test(hay)) { kwHits++; if (!GENERICAS_ACTIVIDAD.has(t)) kwEspecificas++ }
     }
     if (kwHits > 0) { score += Math.min(30, kwHits * 12); reasons.push(`${kwHits} palabra(s) clave`) }
   }
@@ -471,7 +483,7 @@ export function matchGrant(c: PublicGrantRow, org: Organization, todayISO: strin
   // ("edición de periódicos"), o cómo "y otros campos" casó con "Tierra de
   // Campos". Con sector confirmado, una palabra sí suma; sin él, hacen falta
   // dos coincidencias independientes.
-  const señalSuficiente = sectorMatch || kwHits >= 2
+  const señalSuficiente = sectorMatch || (kwHits >= 2 && kwEspecificas >= 1)
   const tier: MatchTier | null = señalSuficiente ? 'sector' : null
   return { match: tier !== null, score: Math.min(100, score), reasons, tier }
 }

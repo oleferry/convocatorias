@@ -56,6 +56,18 @@ const STOP_TOKENS = new Set([
   'crecer', 'aprender', 'descubrir', 'compartir', 'disfrutar', 'acompanamiento',
   'autonomia', 'estimulos', 'pequeno', 'propio', 'lleno', 'acogedor', 'dirigido',
   'realizacion', 'participacion', 'formacion', 'campos', 'edicion', 'estudios',
+  'marcas', 'mejores', 'clientes',
+])
+
+// Palabras de actividad que tiene cualquier negocio: dicen QUÉ hace (produce,
+// distribuye, vende, repara), no A QUÉ se dedica. Siguen contando como palabra
+// clave, pero dos de estas solas no bastan para sugerir: una óptica sin CNAE
+// que "produce lentes y distribuye monturas" casaba con "ayudas a la
+// distribución de películas" (sector 59, "Producción cinematográfica…").
+// Hace falta al menos una palabra propia ("gafas", "largometrajes").
+const GENERICAS_ACTIVIDAD = new Set([
+  'produccion', 'distribucion', 'fabricacion', 'comercializacion', 'elaboracion',
+  'venta', 'ventas', 'reparacion', 'mantenimiento', 'instalacion', 'instalaciones', 'taller',
 ])
 
 function sectionLetter(div) {
@@ -308,7 +320,7 @@ function matchGrant(c, org, todayISO) {
   const profileTokens = new Set([...tokens(org.keywords), ...tokens(org.actividad), ...tokens(org.cnae_desc), ...tokens(org.iae_desc)])
   for (const t of STOP_TOKENS) profileTokens.delete(t)
   for (const geo of [org.ccaa, org.provincia, org.municipio]) for (const t of tokens(geo)) profileTokens.delete(t)
-  let kwHits = 0
+  let kwHits = 0, kwEspecificas = 0
   if (profileTokens.size) {
     // Descripciones de sector solo si la lista está acotada (ver 'focused'):
     // una convocatoria con los 21 sectores contiene toda actividad imaginable.
@@ -319,7 +331,7 @@ function matchGrant(c, org, todayISO) {
     ].join(' '))
     // Palabra completa, no subcadena.
     for (const t of profileTokens) {
-      if (new RegExp(`(^|[^a-z0-9])${t}([^a-z0-9]|$)`).test(hay)) kwHits++
+      if (new RegExp(`(^|[^a-z0-9])${t}([^a-z0-9]|$)`).test(hay)) { kwHits++; if (!GENERICAS_ACTIVIDAD.has(t)) kwEspecificas++ }
     }
     if (kwHits > 0) { score += Math.min(30, kwHits * 12); reasons.push(`${kwHits} palabra(s) clave`) }
   }
@@ -328,7 +340,7 @@ function matchGrant(c, org, todayISO) {
   // solos no bastan para sugerir: hace falta señal real de sector/actividad.
   // Una sola palabra suelta no basta sin sector estructurado que la respalde:
   // los homónimos ("edición", "campos") colaban convocatorias de otro mundo.
-  const tier = (sectorMatch || kwHits >= 2) ? 'sector' : null
+  const tier = (sectorMatch || (kwHits >= 2 && kwEspecificas >= 1)) ? 'sector' : null
   return { match: tier !== null, score: Math.min(100, score), reasons, tier }
 }
 
