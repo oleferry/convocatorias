@@ -178,11 +178,13 @@ firmado de un clic desde el email), `contacto`, `telegram/link`, `track`.
 
 ### `bot/`
 
-`index.js` es un espejo en CommonJS de parte de `lib/`. **`bot/matching.js` tiene que
-mantenerse sincronizado a mano con `lib/matching.ts`.** Es la deuda técnica más peligrosa
-del repo: si cambias una capa del filtro en TypeScript y te olvidas del bot, el bot
-empieza a mandar ayudas que la web ya descarta, y nadie se da cuenta hasta que un usuario
-se queja.
+`index.js` es un espejo en CommonJS de parte de `lib/`. **`bot/matching.js` ya no es una
+copia a mano** (desde el 20/12/2026): se genera desde `lib/matching.ts` con
+`npm run bot:matching` (esbuild, `scripts/bot-matching.mjs`), porque Railway despliega solo la
+carpeta `bot/` y no ve `lib/`. **No se edita a mano.** Si cambias el matching, regenera y
+sube los dos ficheros: el build de Vercel (`prebuild`) y `npm test` fallan si el del bot no
+está al día. `lib/geo.ts` construye el mapa de municipios solo cuando se usa, para que el
+paquete del bot no cargue 350 KB que no necesita.
 
 Comandos: `/start`, `/perfil` (elige qué perfil recibe los enlaces que le pegas), y pegarle
 una URL para que la analice y cree la ficha.
@@ -241,7 +243,8 @@ premios de panadería, y la empresa agrícola su AgroBank.
 - Haz la prueba contra **datos de producción reales**, con perfiles reales, antes y después.
 - Comprueba la **simetría**: que una cooperativa siga recibiendo ayudas a cooperativas (eso
   se rompió una vez, sección 13).
-- **Replica el cambio en `bot/matching.js`.**
+- **Regenera `bot/matching.js`** (`npm run bot:matching`) y pasa `npm test`: son convocatorias
+  reales con los falsos positivos que ya pasaron (cine a una óptica, software↔cine por la letra J…).
 
 ---
 
@@ -605,7 +608,7 @@ numéricos y esos tres prefijos.
   preparados; falta Stripe.
 - Feed `.ics` con los plazos.
 - Blog para posicionar.
-- **Unificar `bot/matching.js` con `lib/matching.ts`** para que deje de ser un espejo a mano.
+- ~~Unificar `bot/matching.js` con `lib/matching.ts`~~: hecho el 20/12/2026, se genera.
   Es la deuda técnica con más probabilidad de morder.
 
 ---
@@ -614,7 +617,7 @@ numéricos y esos tres prefijos.
 
 | Pregunta | Dónde |
 |---|---|
-| ¿Por qué le llegó esta ayuda a este usuario? | `lib/matching.ts`, y el espejo `bot/matching.js` |
+| ¿Por qué le llegó esta ayuda a este usuario? | `lib/matching.ts` (el bot usa `bot/matching.js`, generado desde ahí) |
 | ¿Cuánto estamos gastando en IA? | `/admin/costs` y la tabla `api_usage_log` |
 | ¿La gente usa esto? | `/admin/embudo` y la tabla `eventos` |
 | ¿Entran leads? | `/admin/leads` y la tabla `leads` |
@@ -649,3 +652,17 @@ numéricos y esos tres prefijos.
 - **Iconos:** `apple-touch-icon.png` 180×180 opaco, `icon-192/512`, `favicon.ico` y
   `app/manifest.ts`. `logo.png` (245×271, transparente) no le valía a iOS.
 - Next 14.2.3 → 14.2.35. Candidatos del matching: de 300-400 a 1000.
+
+## 17. Cambios del 20/12/2026
+
+- **El sector se compara por división, no por letra**, cuando la convocatoria da la división
+  en número: la letra J juntaba cine (59) y programación (62), y una empresa de software
+  recibía 8 ayudas del ICAA. Los IAE profesionales llevan su división (`IAE_DIVISION`:
+  P763 → 62, arquitecto → 71…); los empresariales, que no la dan, siguen por letra.
+- **La I+D (división 72) es transversal**: no acota ni cuenta como coincidencia de sector
+  (INNTERCONECTA la puede pedir cualquier empresa). Efecto: el arquitecto de prueba ya no la
+  recibe por casualidad de letra (M); solo le llegará si sus palabras clave casan.
+- **Dos palabras de actividad genérica** (producción, distribución, venta…) no bastan para
+  sugerir sin sector: hace falta una propia (#12).
+- **`npm test`** con convocatorias reales en `tests/fixtures/bdns.json`.
+

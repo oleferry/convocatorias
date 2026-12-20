@@ -27,17 +27,25 @@ for (const p of provincias) PROVINCIA_BY_KEY.set(normKey(p.n), p)
 const PROVINCIA_ID_TO_ITEM = new Map<string, ProvinciaItem>()
 for (const p of provincias) PROVINCIA_ID_TO_ITEM.set(p.id, p)
 
-const MUNICIPIO_BY_KEY = new Map<string, string[]>() // normKey(nombre) -> [provinciaId, ...]
-for (const m of municipios) {
-  const k = normKey(m.n)
-  const arr = MUNICIPIO_BY_KEY.get(k)
-  if (arr) arr.push(m.p); else MUNICIPIO_BY_KEY.set(k, [m.p])
+// normKey(nombre) -> [provinciaId, ...]. Se construye la primera vez que hace
+// falta y no al cargar el módulo: así quien solo usa provincias (el matching, y
+// el bot, que lo recibe empaquetado) no carga los 8.000 municipios (350 KB).
+let MUNICIPIO_BY_KEY: Map<string, string[]> | null = null
+function municipioByKey(): Map<string, string[]> {
+  if (MUNICIPIO_BY_KEY) return MUNICIPIO_BY_KEY
+  MUNICIPIO_BY_KEY = new Map()
+  for (const m of municipios) {
+    const k = normKey(m.n)
+    const arr = MUNICIPIO_BY_KEY.get(k)
+    if (arr) arr.push(m.p); else MUNICIPIO_BY_KEY.set(k, [m.p])
+  }
+  return MUNICIPIO_BY_KEY
 }
 
 export interface GeoResult { provincia: string; ccaa: string }
 
 function provinciaFromMunicipioName(name: string): GeoResult | null {
-  const ids = MUNICIPIO_BY_KEY.get(normKey(name))
+  const ids = municipioByKey().get(normKey(name))
   if (!ids || !ids.length) return null
   const p = PROVINCIA_ID_TO_ITEM.get(ids[0])
   return p ? { provincia: p.n, ccaa: p.ccaa } : null
