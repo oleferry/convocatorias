@@ -11,13 +11,13 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'La IA que rastrea ayudas, subvenciones y convocatorias antes de que se te escapen.',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#12312A',
+    background_color: '#E6A800',
     theme_color: '#12312A',
     lang: 'es-ES',
     icons: [
-      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icons/icon-192-v2.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512-maskable-v2.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
 }

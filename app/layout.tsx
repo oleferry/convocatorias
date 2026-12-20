@@ -51,10 +51,12 @@ export const metadata: Metadata = {
   title: { default: TITLE, template: `%s · ${SITE_NAME}` },
   description: DESCRIPTION,
   // iOS exige un PNG cuadrado y opaco de 180×180 para el icono de la pantalla
-  // de inicio; logo.png (245×271, transparente) no le valía.
+  // de inicio; logo.png (245×271, transparente) no le valía. Llevan versión en el
+  // nombre porque iOS guarda el icono por URL y no lo vuelve a pedir: para
+  // cambiarlo, regenerar con scripts/iconos.py subiendo la versión.
   icons: {
-    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icons/icon-192-v2.png', type: 'image/png', sizes: '192x192' }],
+    apple: [{ url: '/icons/apple-touch-icon-v2.png', sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: { capable: true, title: 'DamePerras', statusBarStyle: 'black-translucent' },
   openGraph: {
