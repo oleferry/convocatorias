@@ -94,3 +94,13 @@ test('cooperativas: las ayudas a cooperativas son para cooperativas, en los dos 
 test('el título corto quita el boilerplate del BOE', () => {
   assert.match(tituloCorto(conv('944671').titulo), /^Ayudas selectivas para la producción de largometrajes/)
 })
+
+test('una europea con el plazo pasado no se sugiere; una del radar sin plazo, sí', () => {
+  // Las filas europeas traen fecha_fin y se quedan en el catálogo al cerrar: hasta el
+  // 01/01/2027 cualquier fila del radar se daba por abierta, también las caducadas.
+  const optica = { ...CYL, cnae: '4778', keywords: 'óptica, gafas, audiología' }
+  const eu = { codigo_bdns: 'eu-x', titulo: 'Gafas, óptica y audiología', finalidad: 'audiología', organo: 'Horizon', nivel1: 'ESTATAL', ccaa: null, tipo_convocatoria: 'Convocatoria europea', sectores: [], beneficiarios: [], regiones: [], fuente: 'europea', abierto: true }
+  assert.equal(matchGrant({ ...eu, fecha_fin: '2026-12-14' }, optica, HOY).match, false)
+  assert.equal(matchGrant({ ...eu, fecha_fin: '2026-12-15' }, optica, HOY).match, true)
+  assert.equal(matchGrant({ ...eu, fecha_fin: null }, optica, HOY).match, true)
+})

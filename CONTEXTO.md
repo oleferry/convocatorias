@@ -669,3 +669,31 @@ numéricos y esos tres prefijos.
   con `scripts/iconos.py`. Va en `public/icons/…-v2.png`: iOS guarda el icono por URL y no lo
   vuelve a pedir, así que para cambiarlo hay que subir la versión del nombre.
 
+
+## 18. Cambios del 01/01/2027 (repaso general)
+
+- **Móvil:** el menú lateral medía 240 px fijos y en un iPhone dejaba 150 al contenido, con la
+  pestaña "Buscador" tapada. Ahora es un cajón (☰). Lo que no se puede hacer con estilos en
+  línea (consultas de medios, zona segura de iOS) está en `app/globals.css`; lo demás sigue en
+  `lib/theme.ts`. `viewportFit: 'cover'` hace falta para que `env(safe-area-inset-*)` no valga 0.
+- **`/que-ayudas-puedo-pedir`:** actividad + provincia + tipo, sin cuenta, con el mismo
+  `matchGrant` del panel. Las respuestas van en la URL (noindex), pasan al registro y se guardan
+  en `user_metadata.perfil` (`lib/perfil-rapido.ts`): el formulario de perfil sale relleno.
+  Evento `prueba_sin_cuenta`.
+- **`lib/actividades.ts`:** de cómo lo dice la gente al CNAE ("gestoría", "dentista", "taller" no
+  daban ningún resultado). Para añadir un negocio, una línea en `NEGOCIOS`; la prueba comprueba
+  que el código existe.
+- **Alta:** tras confirmar el correo sin perfil se va a `/organizations`, con solo lo
+  imprescindible a la vista; al crear el primero, directo al buscador. Errores en español.
+- **Supabase corta cada respuesta en 1.000 filas** aunque se pida `.limit(5000)`, sin avisar:
+  `/ayudas` y el sitemap contaban de menos. `todasLasFilas` en `lib/public-grants.ts` pagina.
+- **Europeas:** si una fila del radar trae `fecha_fin`, manda (antes se daban todas por abiertas),
+  y ya no salen dos veces.
+- **Baja de correos:** enlace firmado al pie y cabecera `List-Unsubscribe` (`lib/baja.ts`,
+  `/api/baja`; el GET solo pregunta, actúa el POST).
+- **Migración `021_baja_y_permisos_users.sql`:** `users.correo_baja_at` y fuera los permisos de
+  escritura del navegador en `public.users` (cualquiera podía ponerse `plan = 'pro'`).
+  **Hay que aplicarla a mano en el SQL Editor.** Sin ella la web funciona igual, pero la baja
+  contesta "escríbenos" en vez de apuntarse.
+- `/api/contacto` decía "recibido" aunque el correo no saliera, y no se guarda en ningún sitio:
+  ahora avisa. Con campo trampa.

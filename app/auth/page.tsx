@@ -3,11 +3,28 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import { T, FONT, FONT_DISPLAY } from '@/lib/theme'
+import { leerPerfil, type PerfilRapido } from '@/lib/perfil-rapido'
 
 const C = { navy:T.navy,amber:T.amber,white:T.bgCard,parchment:T.bg,ink:T.ink,
   slate:T.inkLight,red:T.red,parchmentDark:T.border,green:T.green,gold:T.gold }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Supabase contesta en inglés. Lo que no esté aquí sale con un texto general, no
+// con el mensaje original.
+const ERRORES: [RegExp, string][] = [
+  [/invalid login credentials/i, 'El email o la contraseña no coinciden. Si no te acuerdas, pulsa «¿Olvidaste tu contraseña?».'],
+  [/email not confirmed/i, 'Te falta confirmar el email: busca nuestro correo (mira también en spam) y pulsa el enlace.'],
+  [/already registered|already been registered/i, 'Ese email ya tiene cuenta. Entra con tu contraseña.'],
+  [/rate limit|for security purposes|too many/i, 'Demasiados intentos seguidos. Espera un minuto y prueba otra vez.'],
+  [/password/i, 'Esa contraseña no vale: prueba con otra más larga.'],
+  [/invalid.*email|email.*invalid/i, 'Revisa el email, no parece válido.'],
+  [/fetch|network|load failed/i, 'No hay conexión. Comprueba internet y prueba otra vez.'],
+]
+const enEspanol = (e: any) => {
+  const m = String(e?.message || '')
+  return ERRORES.find(([re]) => re.test(m))?.[1] || 'Algo ha fallado. Prueba otra vez en un momento.'
+}
 
 export default function AuthPage() {
   const [mode,setMode]       = useState<'login'|'register'|'forgot'>('login')
@@ -19,11 +36,15 @@ export default function AuthPage() {
   const [ok,setOk]           = useState('')
   const [justRegistered,setJustRegistered] = useState(false)
   const [resending,setResending] = useState(false)
+  // Lo que contestó en /que-ayudas-puedo-pedir, si viene de allí.
+  const [perfil,setPerfil] = useState<PerfilRapido|null>(null)
   const router = useRouter()
   const sb = createClient()
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search)
+    if (p.get('modo') === 'registro') setMode('register')
+    setPerfil(leerPerfil(k => p.get(k)))
     if (p.get('confirmado') === '0') {
       setError('No pudimos completar la confirmación automáticamente. Si tu cuenta ya está verificada, entra con tu email y contraseña.')
     }
@@ -38,7 +59,7 @@ export default function AuthPage() {
     try {
       if (mode==='register') {
         const {error:e} = await sb.auth.signUp({email,password:pass,options:{
-          data:{full_name:name},
+          data:{full_name:name, ...(perfil ? {perfil} : {})},
           emailRedirectTo:`${window.location.origin}/auth/callback`,
         }})
         if(e) throw e
@@ -55,7 +76,11 @@ export default function AuthPage() {
         if(e) throw e
         router.push('/dashboard')
       }
-    } catch(e:any) { setError(e.message||'Error') }
+    } catch(e:any) {
+      setError(enEspanol(e))
+      // Sin confirmar: que pueda pedir el correo otra vez desde aquí mismo.
+      if (/email not confirmed/i.test(e?.message||'')) setJustRegistered(true)
+    }
     finally { setLoading(false) }
   }
 
@@ -67,7 +92,7 @@ export default function AuthPage() {
       }})
       if (e) throw e
       setOk('Te hemos mandado el email de confirmación otra vez. Puede tardar un par de minutos.')
-    } catch (e: any) { setError(e.message || 'Error') }
+    } catch (e: any) { setError(enEspanol(e)) }
     finally { setResending(false) }
   }
 
@@ -114,6 +139,11 @@ export default function AuthPage() {
           </div>
         )}
         <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          {mode==='register'&&perfil&&(
+            <div style={{padding:'10px 12px',background:T.goldSoft,borderRadius:8,fontSize:13.5,color:C.ink}}>
+              🐾 Te avisaré de las ayudas para <b>{perfil.negocio||'tu negocio'}</b> en {perfil.provincia}.
+            </div>
+          )}
           {mode==='register'&&(
             <div><label style={lbl}>Nombre</label>
               <input value={name} onChange={e=>setName(e.target.value)} placeholder="Tu nombre" style={inp}/></div>

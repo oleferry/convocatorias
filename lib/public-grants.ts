@@ -7,7 +7,10 @@
 import { createPublicSupabase } from './supabase-server'
 import { sectionLetter, esConcesionDirecta, esParaEmpresas } from './matching'
 import { tituloCorto, formatEuro } from './matching'
+import { matchGrant, type PublicGrantRow } from './matching'
 import type { Sector } from './sectores'
+import type { Organization } from './types'
+import type { PerfilRapido } from './perfil-rapido'
 
 export interface PublicGrantCard {
   codigo_bdns: string
@@ -23,6 +26,29 @@ export interface PublicGrantCard {
 }
 
 const SELECT_FIELDS = 'codigo_bdns,titulo,tipo_convocatoria,organo,nivel1,ccaa,presupuesto_total,finalidad,beneficiarios,sectores,bases_url,fecha_fin,fecha_inicio,fuente,resumen_periodista,importe_beneficiario'
+
+/**
+ * Lee TODAS las filas de una consulta, página a página.
+ *
+ * Supabase corta cada respuesta en 1.000 filas aunque se pida `.limit(5000)`, y
+ * no avisa. El catálogo pasó de ahí y el recuento de /ayudas se quedó corto
+ * (01/01/2027: decía 271 en Cataluña y su página listaba 305), igual que el
+ * sitemap: las fichas que no cabían no se le ofrecían a Google.
+ *
+ * Avanza por las filas que llegan de verdad, no por las pedidas, para no
+ * depender de cuál sea el tope. Ordena por la clave: sin orden fijo, dos páginas
+ * pueden repetir unas filas y saltarse otras.
+ */
+async function todasLasFilas(consulta: () => any): Promise<{ data: any[] | null; error: any }> {
+  const filas: any[] = []
+  for (let vuelta = 0; vuelta < 50; vuelta++) {
+    const { data, error } = await consulta().order('codigo_bdns').range(filas.length, filas.length + 999)
+    if (error) return { data: null, error }
+    if (!data?.length) break
+    filas.push(...data)
+  }
+  return { data: filas, error: null }
+}
 
 function isOpen(fecha_fin: string | null, todayISO: string): boolean {
   return !fecha_fin || fecha_fin >= todayISO
@@ -85,11 +111,10 @@ function declaraSector(row: any, sector: Sector): boolean {
 export async function fetchOpenGrantsSummary(): Promise<{ ccaa: string | null; nivel1: string | null }[]> {
   const sb = createPublicSupabase()
   const today = new Date().toISOString().slice(0, 10)
-  const { data, error } = await sb
+  const { data, error } = await todasLasFilas(() => sb
     .from('convocatorias_publicas')
     .select('ccaa,nivel1,fecha_fin,tipo_convocatoria')
-    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`)
-    .limit(5000)
+    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`))
   if (error) { console.error('[public-grants] summary', error.message); return [] }
   return (data || []).filter((r: any) => !esConcesionDirecta(r.tipo_convocatoria)).map((r: any) => ({ ccaa: r.ccaa, nivel1: r.nivel1 }))
 }
@@ -133,11 +158,10 @@ export async function fetchSectorCounts(
 ): Promise<Map<string, number> | null> {
   const sb = createPublicSupabase()
   const today = new Date().toISOString().slice(0, 10)
-  const { data, error } = await sb
+  const { data, error } = await todasLasFilas(() => sb
     .from('convocatorias_publicas')
     .select('nivel1,ccaa,sectores,fecha_fin,tipo_convocatoria')
-    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`)
-    .limit(5000)
+    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`))
   // null y no un mapa vacío: si la consulta falla, el sitemap tiene que saber
   // que no sabe, y no concluir que ninguna página llega al umbral.
   if (error) { console.error('[public-grants] counts', error.message); return null }
@@ -152,12 +176,12 @@ export async function fetchSectorCounts(
   return cuentas
 }
 
-async function fetchOpenRowsForCcaa(ccaaName: string): Promise<any[]> {
+async function fetchOpenRowsForCcaa(ccaaName: string, { paraMatching = false } = {}): Promise<any[]> {
   const sb = createPublicSupabase()
   const today = new Date().toISOString().slice(0, 10)
-  const { data, error } = await sb
+  const { data, error } = await todasLasFilas(() => sb
     .from('convocatorias_publicas')
-    .select(SELECT_FIELDS)
+    .select(paraMatching ? `${SELECT_FIELDS},abierto,regiones,provincia,cnaes_objetivo` : SELECT_FIELDS)
     .or(`nivel1.eq.ESTATAL,ccaa.eq.${ccaaName}`)
     // El plazo se filtra AQUÍ, no solo abajo en JS. Ordenando por fecha_fin
     // ascendente, las primeras son las de plazo más antiguo —es decir, las ya
@@ -165,11 +189,36 @@ async function fetchOpenRowsForCcaa(ccaaName: string): Promise<any[]> {
     // convocatorias cerradas que el filtro de abajo tiraba después. Con el
     // catálogo pequeño no se notaba; al pasar a toda España, Cataluña (453
     // abiertas) mostraba 112.
-    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`)
-    .order('fecha_fin', { ascending: true, nullsFirst: false })
-    .limit(600)
-  if (error) { console.error('[public-grants] ccaa', error.message); return [] }
-  return (data || []).filter((r: any) => isOpen(r.fecha_fin, today) && !esConcesionDirecta(r.tipo_convocatoria))
+    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`))
+  if (error) {
+    console.error('[public-grants] ccaa', error.message)
+    if (paraMatching) throw new Error(error.message)
+    return []
+  }
+  return (data || [])
+    .filter((r: any) => isOpen(r.fecha_fin, today) && !esConcesionDirecta(r.tipo_convocatoria))
+    // Las que antes cierran, primero; sin plazo fijo, al final.
+    .sort((a: any, b: any) => (a.fecha_fin || '9999').localeCompare(b.fecha_fin || '9999'))
+}
+
+/**
+ * Para /que-ayudas-puedo-pedir: las que encajan con un perfil mínimo, con el
+ * mismo matching del panel, y aparte las abiertas a casi cualquier sector (el
+ * matching las calla porque no nombran el suyo, pero pedirlas sí puede).
+ * `null` si falla la consulta: no es lo mismo que «no hay ninguna».
+ */
+export async function fetchGrantsForPerfil(p: PerfilRapido, ccaa: string): Promise<{ encajan: PublicGrantCard[]; generales: PublicGrantCard[] } | null> {
+  const org = { tipo_entidad: p.tipo, ccaa, provincia: p.provincia, cnae: p.cnae, cnaes: [p.cnae], keywords: p.negocio } as unknown as Organization
+  const hoy = new Date().toISOString().slice(0, 10)
+  let rows: any[]
+  try { rows = await fetchOpenRowsForCcaa(ccaa, { paraMatching: true }) } catch { return null }
+  const encajan: { row: any; score: number }[] = [], generales: any[] = []
+  for (const row of rows) {
+    const m = matchGrant(row as PublicGrantRow, org, hoy)
+    if (m.match) encajan.push({ row, score: m.score })
+    else if ((!tieneSector(row) || row.sectores.length > 8) && m.reasons.includes('Encaja con tu tipo de entidad')) generales.push(row)
+  }
+  return { encajan: encajan.sort((a, b) => b.score - a.score).map(x => toCard(x.row)), generales: generales.map(toCard) }
 }
 
 // ── Ficha pública de una convocatoria: /ayuda/<codigo> ──────────────────
@@ -241,11 +290,10 @@ export async function fetchGrantByCode(codigo: string): Promise<PublicGrantDetai
 export async function fetchIndexableGrantCodes(): Promise<{ codigo: string; desde: string | null }[] | null> {
   const sb = createPublicSupabase()
   const today = new Date().toISOString().slice(0, 10)
-  const { data, error } = await sb
+  const { data, error } = await todasLasFilas(() => sb
     .from('convocatorias_publicas')
     .select('codigo_bdns,tipo_convocatoria,fecha_fin,fecha_recepcion,finalidad,resumen_periodista')
-    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`)
-    .limit(5000)
+    .or(`fecha_fin.is.null,fecha_fin.gte.${today}`))
   if (error) { console.error('[public-grants] codigos', error.message); return null }
   return (data || [])
     .filter((r: any) => esIndexable(r, isOpen(r.fecha_fin, today)))

@@ -129,7 +129,7 @@ export default async function FichaAyuda({ params }: { params: { codigo: string 
       {g.abierta && !g.concesionDirecta && g.paraEmpresas && (
         <>
           <SolicitudForm codigo={g.codigo_bdns} documentacion={documentacionHabitual()} />
-          <RegisterCta text="¿Quieres que te avisemos cuando salgan otras como esta? Crea tu perfil de empresa gratis y te mandamos solo las que encajan." />
+          <RegisterCta text="¿Qué más puede pedir tu negocio? Di a qué te dedicas y dónde estás, y te enseño las que encajan. Sin crear cuenta." />
         </>
       )}
 

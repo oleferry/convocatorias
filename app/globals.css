@@ -1,0 +1,40 @@
+/* Lo que no se puede hacer con estilos en línea: consultas de medios y zonas
+   seguras del iPhone. Todo lo demás sigue en lib/theme.ts. Los !important son
+   porque los estilos en línea ganan a los de una clase. */
+
+button, input, select, textarea { font-family: inherit; }
+
+/* Instalada en iOS (barra de estado translúcida), la web empieza DEBAJO de la
+   hora y la batería. Este hueco lo evita; en el navegador normal vale 0. */
+:root { --hueco-arriba: env(safe-area-inset-top, 0px); --hueco-abajo: env(safe-area-inset-bottom, 0px); }
+body { padding-top: var(--hueco-arriba); }
+.barra-superior { top: var(--hueco-arriba) !important; }
+.panel-fijo { padding-top: var(--hueco-arriba); padding-bottom: var(--hueco-abajo); box-sizing: border-box; }
+
+.solo-movil { display: none !important; }
+
+@media (max-width: 820px) {
+  .solo-movil { display: flex !important; }
+  .solo-escritorio { display: none !important; }
+
+  /* Por debajo de 16px, iOS hace zoom al tocar un campo y no lo deshace. */
+  input:not([type='checkbox']), select, textarea { font-size: 16px !important; }
+
+  /* Menú lateral → cajón. */
+  .menu-lateral {
+    position: fixed !important; z-index: 60; top: 0 !important; bottom: 0; left: 0;
+    width: min(300px, 84vw) !important; min-height: 0 !important; overflow-y: auto;
+    padding-top: var(--hueco-arriba); padding-bottom: var(--hueco-abajo); box-sizing: border-box;
+    transform: translateX(-102%); visibility: hidden; transition: transform .2s ease, visibility .2s;
+  }
+  .menu-lateral.abierto { transform: none; visibility: visible; box-shadow: 12px 0 48px rgba(0,0,0,.45); }
+  .menu-velo { position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.5); border: 0; }
+
+  .busca-guardadas { order: 9; flex-basis: 100% !important; max-width: none !important; }
+
+  .lados { padding-left: 16px !important; padding-right: 16px !important; }
+  .rejilla-form { grid-template-columns: 1fr !important; }
+  .pestanas { overflow-x: auto; scrollbar-width: none; }
+  .pestanas > button { white-space: nowrap; flex-shrink: 0; }
+  .filtros-cuerpo:not(.abierto) { display: none !important; }
+}

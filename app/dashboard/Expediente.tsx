@@ -85,10 +85,10 @@ export function Expediente({ org, grants, onOpen, onAdd, onReload }: {
   const td: React.CSSProperties = { padding: '10px', fontSize: 13, color: T.inkMid, borderBottom: `1px solid ${T.border}`, verticalAlign: 'top' }
 
   return (
-    <div style={{ padding: '16px 24px 32px' }}>
+    <div className="lados" style={{ padding: '16px 24px 32px' }}>
       {/* NIF y BDNS */}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
-        <span style={{ fontSize: 13, color: T.inkLight }}>NIF de <strong style={{ color: org.color }}>{org.emoji} {org.name}</strong></span>
+        <span style={{ fontSize: 13, color: T.inkLight }}>NIF de <strong style={{ color: T.gold }}>{org.emoji} {org.name}</strong></span>
         <input value={nif} onChange={e => setNif(e.target.value.toUpperCase())} placeholder="B12345678"
           style={{ padding: '7px 10px', borderRadius: 8, border: `1px solid ${T.border}`, background: T.navy, color: T.ink, fontSize: 13, width: 130, fontFamily: 'inherit' }} />
         <button onClick={traerConcesiones} disabled={!nif.trim() || !!sync?.loading}

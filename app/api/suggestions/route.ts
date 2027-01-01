@@ -38,7 +38,9 @@ export async function GET(req: NextRequest) {
       .neq('fuente', 'bdns').limit(1000),
   ])
   if (bdns.error) return NextResponse.json({ error: bdns.error.message, suggestions: [] }, { status: 500 })
-  const candidates = [...(bdns.data || []), ...(radar.data || [])]
+  // Las del radar van con nivel1 ESTATAL, así que las que tienen plazo salen en
+  // las dos consultas: por código, una sola vez.
+  const candidates = [...new Map([...(bdns.data || []), ...(radar.data || [])].map((c: any) => [c.codigo_bdns, c])).values()]
 
   // Lo que este cliente ya tiene en su expediente. Las presentadas, concedidas
   // y denegadas desaparecen del buscador: ya están pedidas y no hay nada que

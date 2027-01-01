@@ -343,7 +343,9 @@ export function matchGrant(c: PublicGrantRow, org: Organization, todayISO: strin
   // El flag 'abierto' de la BDNS es poco fiable (casi siempre false): usamos el
   // PLAZO de solicitud. El radar (privadas/europeas) no trae plazo fijo aquí.
   const isRadar = !!c.fuente && c.fuente !== 'bdns'
-  const open = isRadar || (!!c.fecha_fin && c.fecha_fin >= todayISO)
+  // Pero las europeas del portal sí lo traen (fetchEuCalls), y al cerrar se quedan
+  // en el catálogo: si hay plazo, manda, sea del radar o no.
+  const open = c.fecha_fin ? c.fecha_fin >= todayISO : isRadar
   if (!open) return { match: false, score: 0, reasons: [], tier: null }
 
   // ── CAPA 1 (radar): ubicación escrita en la letra pequeña ──

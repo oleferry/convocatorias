@@ -4,6 +4,7 @@ import { matchGrant, formatEuro, tituloCorto, type PublicGrantRow } from '@/lib/
 import { tramitarUrl } from '@/lib/tramitacion'
 import type { Organization } from '@/lib/types'
 import { APP_URL } from '@/lib/site'
+import { cabecerasBaja, pieBaja } from '@/lib/baja'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -82,6 +83,7 @@ function composeEmail(user: any, items: any[]) {
       </div>
       <p style="font-size:14px;color:${T.mid};line-height:1.7;margin:0 0 4px">Con el hocico bien afinado,</p>
       <p style="font-size:14px;color:${T.ink};font-weight:700;line-height:1.7;margin:0">DamePerrasPerro 🐾</p>
+      ${pieBaja(user.id)}
     </div>
   </div>`
   return { subject, html }
@@ -120,11 +122,11 @@ async function sendTelegram(chatId: any, html: string) {
   }
   return todoOk
 }
-async function sendEmail(to: string, subject: string, html: string) {
+async function sendEmail(to: string, subject: string, html: string, userId: string) {
   const key = process.env.RESEND_API_KEY; if (!key) return false
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to, subject, html }),
+    body: JSON.stringify({ from: FROM, to, subject, html, headers: cabecerasBaja(userId) }),
   })
   return r.ok
 }
@@ -202,20 +204,23 @@ export async function GET(req: NextRequest) {
   // ?incluirEnviadas=1 → panorama completo, aunque ya se mencionaran antes.
   const incluirEnviadas = req.nextUrl.searchParams.get('incluirEnviadas') === '1'
 
-  const { data: users } = await sb.from('users').select('id, email, full_name, telegram_id').limit(200)
+  // '*' y no la lista de columnas: así sigue funcionando en una base sin la
+  // migración 021 (correo_baja_at llega sin definir y cuenta como «lo recibe»).
+  const { data: users } = await sb.from('users').select('*').limit(1000)
   const confirmados = await emailsConfirmados(sb)
 
   let sent = 0
   const detalle: any[] = []
   for (const user of (users || [])) {
     if (solo && (user.email || '').toLowerCase() !== solo) continue
-    const emailOk = confirmados.has(user.id)
+    // Ni a direcciones sin confirmar ni a quien se ha dado de baja del correo.
+    const emailOk = confirmados.has(user.id) && !user.correo_baja_at
     const items = await pickForUser(sb, user, today, max, incluirEnviadas)
     if (!items.length) continue
 
     if (dry) {
       detalle.push({
-        email: user.email, email_confirmado: emailOk, telegram: !!user.telegram_id,
+        email: user.email, email_confirmado: confirmados.has(user.id), baja: !!user.correo_baja_at, telegram: !!user.telegram_id,
         convocatorias: items.length,
         muestra: items.slice(0, 3).map((it: any) => it.c.titulo?.slice(0, 70)),
       })
@@ -226,7 +231,7 @@ export async function GET(req: NextRequest) {
     const { subject, html } = composeEmail(user, items)
     const okTg = user.telegram_id ? await sendTelegram(user.telegram_id, tg) : false
     // Solo a direcciones verificadas (ver emailsConfirmados).
-    const okMail = (user.email && emailOk) ? await sendEmail(user.email, subject, html) : false
+    const okMail = (user.email && emailOk) ? await sendEmail(user.email, subject, html, user.id) : false
     const channel = okTg && okMail ? 'both' : okTg ? 'telegram' : okMail ? 'email' : null
     if (channel) {
       await sb.from('digest_sent').upsert(items.map((it: any) => ({ user_id: user.id, codigo_bdns: it.c.codigo_bdns, channel })), { onConflict: 'user_id,codigo_bdns', ignoreDuplicates: true })

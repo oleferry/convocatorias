@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import type { Organization, TipoEntidad } from '@/lib/types'
 import { CCAA, TIPO_ENTIDAD_META, ORG_COLORS } from '@/lib/types'
 import { T, FONT } from '@/lib/theme'
+import { buscarActividad, normaliza, type ResultadoActividad } from '@/lib/actividades'
+import { leerPerfil } from '@/lib/perfil-rapido'
 
 const C = { navy:T.navy,amber:T.amber,amberLight:T.amberSoft,
   slate:T.inkLight,muted:T.inkMuted,white:T.bgCard,
@@ -43,13 +45,17 @@ function useCatalogs() {
 }
 
 // Multi-selector con buscador (por código o por actividad). Sirve para CNAE e IAE.
-function CatalogMultiSelect({ all, value, onChange, placeholder, loadingLabel }: { all: CnaeItem[]; value: string[]; onChange: (v: string[]) => void; placeholder: string; loadingLabel: string }) {
+function CatalogMultiSelect({ all, value, onChange, placeholder, loadingLabel, porNegocio }: {
+  all: CnaeItem[]; value: string[]; onChange: (v: string[]) => void; placeholder: string; loadingLabel: string
+  /** CNAE: entiende «gestoría» o «dentista» (lib/actividades.ts). El IAE va por texto. */
+  porNegocio?: boolean
+}) {
   const [q, setQ] = useState('')
   const sel = value.map(code => all.find(x => x.c === code)).filter(Boolean) as CnaeItem[]
-  const term = q.trim().toLowerCase()
-  const matches = term.length >= 2
-    ? all.filter(x => !value.includes(x.c) && (x.c.startsWith(term) || x.d.toLowerCase().includes(term))).slice(0, 30)
-    : []
+  const term = normaliza(q)
+  const matches: ResultadoActividad[] = term.length < 2 ? []
+    : porNegocio ? buscarActividad(all, q, 30).filter(x => !value.includes(x.c))
+    : all.filter(x => !value.includes(x.c) && (x.c.startsWith(term) || normaliza(x.d).includes(term))).slice(0, 30)
   return (
     <div>
       {sel.length > 0 && (
@@ -67,10 +73,10 @@ function CatalogMultiSelect({ all, value, onChange, placeholder, loadingLabel }:
       {matches.length > 0 && (
         <div style={{ border: `1px solid ${C.parchmentDark}`, borderRadius: 7, marginTop: 4, maxHeight: 220, overflowY: 'auto', background: C.white }}>
           {matches.map(x => (
-            <button key={x.c} onClick={() => { onChange([...value, x.c]); setQ('') }} style={{
+            <button key={x.c + (x.nombre || '')} onClick={() => { onChange([...value, x.c]); setQ('') }} style={{
               display: 'block', width: '100%', textAlign: 'left', padding: '8px 11px', border: 'none',
               borderBottom: `1px solid ${C.parchment}`, background: 'none', cursor: 'pointer', fontSize: 13, color: C.ink,
-            }}><b>{x.c}</b> — {x.d}</button>
+            }}>{x.nombre ? <><b>{x.nombre}</b> · {x.c} {x.d}</> : <><b>{x.c}</b> — {x.d}</>}</button>
           ))}
         </div>
       )}
@@ -78,7 +84,7 @@ function CatalogMultiSelect({ all, value, onChange, placeholder, loadingLabel }:
   )
 }
 
-function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>, onSave: (d:any)=>void, onClose:()=>void }) {
+function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>, onSave: (d:any)=>Promise<void>, onClose:()=>void }) {
   const { cnae: cnaeAll, iae: iaeAll, prov: provAll, muni: muniAll } = useCatalogs()
   const [form, setForm] = useState({
     name: initial?.name || '',
@@ -98,6 +104,8 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
     emoji: initial?.emoji || '🏢',
   })
   const set = (k:string) => (e:any) => setForm(f=>({...f,[k]:e.target.value}))
+  const [guardando, setGuardando] = useState(false)
+  const listo = !!form.name.trim() && !guardando
 
   // Municipios de la provincia seleccionada
   const provId = provAll.find(p => p.n === form.provincia)?.id
@@ -115,29 +123,7 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
       </div>
 
       <div style={{display:'flex',flexDirection:'column',gap:16}}>
-        {/* Identidad visual */}
-        <div>
-          <label style={lbl}>Icono y color identificativo</label>
-          <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
-            {EMOJIS.map(e=>(
-              <button key={e} onClick={()=>setForm(f=>({...f,emoji:e}))} style={{
-                fontSize:22,padding:6,borderRadius:8,border:'none',cursor:'pointer',
-                background:form.emoji===e?C.amberLight:'transparent',
-                outline:form.emoji===e?`2px solid ${C.amber}`:'none'
-              }}>{e}</button>
-            ))}
-          </div>
-          <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
-            {ORG_COLORS.map(col=>(
-              <button key={col} onClick={()=>setForm(f=>({...f,color:col}))} style={{
-                width:28,height:28,borderRadius:'50%',background:col,border:'none',cursor:'pointer',
-                outline:form.color===col?`3px solid ${C.amber}`:'3px solid transparent',outlineOffset:2
-              }}/>
-            ))}
-          </div>
-        </div>
-
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+        <div className="rejilla-form" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
           <div style={{gridColumn:'1/-1'}}>
             <label style={lbl}>Nombre del perfil *</label>
             <input value={form.name} onChange={set('name')} style={inp}
@@ -165,10 +151,19 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
             </select>
           </div>
           <div style={{gridColumn:'1/-1'}}>
-            <label style={lbl}>CNAE (puedes elegir varios)</label>
+            <label style={lbl}>¿A qué te dedicas?</label>
             <CatalogMultiSelect all={cnaeAll} value={form.cnaes} onChange={cnaes=>setForm(f=>({...f,cnaes}))}
-              placeholder="Busca por código o actividad (ej. 6201 o «programación»)…" loadingLabel="Cargando catálogo CNAE…"/>
+              porNegocio placeholder="Óptica, bar, fontanero… o el CNAE" loadingLabel="Cargando actividades…"/>
+            <p style={{margin:'4px 0 0',fontSize:11,color:C.muted}}>Es lo que más cuenta para encontrar tus ayudas. Puedes elegir varias.</p>
           </div>
+        </div>
+
+        {/* Lo imprescindible es lo de arriba. Lo demás afina, pero enseñarlo todo de
+            golpe (13 campos) echaba para atrás a quien acaba de registrarse. */}
+        <details open={!!initial?.id}>
+        <summary style={{cursor:'pointer',fontSize:14,fontWeight:700,color:C.gold,padding:'6px 0'}}>Más datos para afinar (opcional)</summary>
+        <div style={{display:'flex',flexDirection:'column',gap:16,marginTop:12}}>
+        <div className="rejilla-form" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
           <div style={{gridColumn:'1/-1'}}>
             <label style={lbl}>IAE (epígrafe — puedes elegir varios)</label>
             <CatalogMultiSelect all={iaeAll} value={form.iaes} onChange={iaes=>setForm(f=>({...f,iaes}))}
@@ -206,11 +201,34 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
             placeholder="digitalización, exportación, I+D, sostenibilidad, contratación pública…"/>
           <p style={{margin:'4px 0 0',fontSize:11,color:C.muted}}>Separadas por comas. Mejoran la búsqueda autónoma.</p>
         </div>
+        {/* Identidad visual */}
+        <div>
+          <label style={lbl}>Icono y color identificativo</label>
+          <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+            {EMOJIS.map(e=>(
+              <button key={e} onClick={()=>setForm(f=>({...f,emoji:e}))} style={{
+                fontSize:22,padding:6,borderRadius:8,border:'none',cursor:'pointer',
+                background:form.emoji===e?C.amberLight:'transparent',
+                outline:form.emoji===e?`2px solid ${C.amber}`:'none'
+              }}>{e}</button>
+            ))}
+          </div>
+          <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
+            {ORG_COLORS.map(col=>(
+              <button key={col} onClick={()=>setForm(f=>({...f,color:col}))} style={{
+                width:28,height:28,borderRadius:'50%',background:col,border:'none',cursor:'pointer',
+                outline:form.color===col?`3px solid ${C.amber}`:'3px solid transparent',outlineOffset:2
+              }}/>
+            ))}
+          </div>
+        </div>
+        </div>
+        </details>
 
         <div style={{display:'flex',gap:10,justifyContent:'flex-end',paddingTop:8}}>
           <button onClick={onClose} style={{padding:'9px 20px',border:`1px solid ${C.parchmentDark}`,
             borderRadius:6,background:'none',color:C.slate,cursor:'pointer',fontSize:14}}>Cancelar</button>
-          <button onClick={()=>onSave({...form,
+          <button onClick={async()=>{ setGuardando(true); await onSave({...form,
             // El NIF solo viaja si hay algo que guardar o borrar: así el
             // formulario sigue funcionando en una base sin la migración 020.
             nif: undefined,
@@ -221,10 +239,10 @@ function OrgForm({ initial, onSave, onClose }: { initial?: Partial<Organization>
             cnae_desc: cnaeAll.find(x=>x.c===form.cnaes[0])?.d || null,
             iae: form.iaes[0] || null,
             iae_desc: iaeAll.find(x=>x.c===form.iaes[0])?.d || null,
-          })} disabled={!form.name.trim()} style={{padding:'9px 24px',
-            background:form.name.trim()?C.gold:C.muted,color:form.name.trim()?T.inkOnAccent:C.white,border:'none',
-            borderRadius:6,fontSize:14,fontWeight:700,cursor:form.name.trim()?'pointer':'not-allowed'}}>
-            Guardar perfil
+          }); setGuardando(false) }} disabled={!listo} style={{padding:'9px 24px',
+            background:listo?C.gold:C.muted,color:listo?T.inkOnAccent:T.ink,border:'none',
+            borderRadius:6,fontSize:14,fontWeight:700,cursor:listo?'pointer':'not-allowed'}}>
+            {guardando ? 'Guardando…' : 'Guardar perfil'}
           </button>
         </div>
       </div>
@@ -238,6 +256,8 @@ export default function OrganizationsPage() {
   const [editing, setEditing] = useState<Partial<Organization>|null>(null)
   const [creating,setCreating]= useState(false)
   const [saved,   setSaved]   = useState('')
+  const [error,   setError]   = useState('')
+  const [previo,  setPrevio]  = useState<Partial<Organization>|undefined>()
   const router = useRouter()
   const sb = createClient()
 
@@ -247,36 +267,51 @@ export default function OrganizationsPage() {
       if(!user){router.push('/auth');return}
       const {data} = await sb.from('organizations').select('*').eq('user_id',user.id).order('is_default',{ascending:false}).order('created_at')
       setOrgs(data||[])
+      // Primera vez: el formulario ya abierto, con lo que contestó antes de
+      // registrarse (viaja en los metadatos de la cuenta, ver lib/perfil-rapido.ts).
+      if (data && !data.length) {
+        const meta = (user.user_metadata?.perfil || {}) as Record<string, unknown>
+        const p = leerPerfil(k => meta[k])
+        if (p) {
+          const provs: ProvItem[] = await fetch('/data/provincias.json').then(r=>r.json()).catch(()=>[])
+          setPrevio({ name:p.negocio, tipo_entidad:p.tipo, provincia:p.provincia, ccaa:provs.find(x=>x.n===p.provincia)?.ccaa, cnaes:[p.cnae], keywords:p.negocio.toLowerCase() })
+        }
+        setCreating(true)
+      }
       setLoading(false)
     }
     load()
   },[])
 
   async function handleSave(form:any) {
+    setError('')
     const {data:{user}} = await sb.auth.getUser()
-    if(!user) return
-    if (editing?.id) {
-      const {data} = await sb.from('organizations').update(form).eq('id',editing.id).select().single()
-      setOrgs(orgs.map(o=>o.id===editing.id?data:o))
-      setSaved(editing.id)
-    } else {
-      const isFirst = orgs.length===0
-      const {data} = await sb.from('organizations').insert({...form,user_id:user.id,is_default:isFirst}).select().single()
-      setOrgs([...orgs,data])
-      setSaved(data.id)
-    }
+    if(!user) { router.push('/auth'); return }
+    const isFirst = orgs.length===0
+    const {data,error:e} = editing?.id
+      ? await sb.from('organizations').update(form).eq('id',editing.id).select().single()
+      : await sb.from('organizations').insert({...form,user_id:user.id,is_default:isFirst}).select().single()
+    // Antes se ignoraba: el formulario se cerraba como si hubiera ido bien.
+    if (e || !data) { console.error('[perfil]', e?.message); setError('No se ha podido guardar el perfil. Lo que has escrito sigue aquí: prueba otra vez.'); return }
+    // El primer perfil existe para ver ayudas: se va directo a ellas.
+    if (!editing?.id && isFirst) { router.push('/dashboard?ver=buscador'); return }
+    setOrgs(editing?.id ? orgs.map(o=>o.id===data.id?data:o) : [...orgs,data])
+    setSaved(data.id)
     setEditing(null); setCreating(false)
     setTimeout(()=>setSaved(''),3000)
   }
 
   async function handleSetDefault(orgId:string) {
-    await sb.from('organizations').update({is_default:true}).eq('id',orgId)
+    const {error:e} = await sb.from('organizations').update({is_default:true}).eq('id',orgId)
+    if (e) { setError('No se ha podido activar el perfil. Prueba otra vez.'); return }
     setOrgs(orgs.map(o=>({...o,is_default:o.id===orgId})))
   }
 
   async function handleDelete(orgId:string) {
-    if(!confirm('¿Eliminar este perfil y todas sus convocatorias?')) return
-    await sb.from('organizations').delete().eq('id',orgId)
+    // grants.org_id es «on delete set null»: las convocatorias no se borran.
+    if(!confirm('¿Eliminar este perfil? Las convocatorias que tenga guardadas no se borran: se quedan sin perfil, en «Todas».')) return
+    const {error:e} = await sb.from('organizations').delete().eq('id',orgId)
+    if (e) { setError('No se ha podido eliminar el perfil. Prueba otra vez.'); return }
     setOrgs(orgs.filter(o=>o.id!==orgId))
   }
 
@@ -285,10 +320,10 @@ export default function OrganizationsPage() {
   return (
     <div style={{minHeight:'100vh',background:C.parchment,fontFamily:FONT}}>
       <div style={{background:C.navy,padding:'20px 24px'}}>
-        <div style={{maxWidth:720,margin:'0 auto',display:'flex',alignItems:'center',gap:16}}>
+        <div style={{maxWidth:720,margin:'0 auto',display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
           <a href="/dashboard" style={{color:'rgba(255,255,255,0.5)',textDecoration:'none',fontSize:20}}>←</a>
           <div style={{flex:1}}>
-            <h1 style={{margin:0,fontSize:20,color:C.white,fontWeight:800}}>🏢 Mis perfiles de empresa</h1>
+            <h1 style={{margin:0,fontSize:20,color:'#fff',fontWeight:800}}>🏢 Mis perfiles de empresa</h1>
             <p style={{margin:'4px 0 0',fontSize:13,color:'rgba(255,255,255,0.5)'}}>
               Cada perfil tiene su propio CNAE, IAE y búsquedas independientes
             </p>
@@ -315,12 +350,15 @@ export default function OrganizationsPage() {
           </div>
         )}
 
+        {error && <div role="alert" style={{padding:12,background:T.redSoft,borderRadius:8,fontSize:14,color:C.red,marginBottom:14}}>{error}</div>}
+
         {(creating || editing) && (
           <div style={{background:C.white,borderRadius:12,boxShadow:'0 4px 24px rgba(27,42,74,0.1)',marginBottom:20}}>
             <OrgForm
-              initial={editing||undefined}
+              key={editing?.id||'nuevo'}
+              initial={editing||previo}
               onSave={handleSave}
-              onClose={()=>{setCreating(false);setEditing(null)}}/>
+              onClose={()=>{setCreating(false);setEditing(null);setError('')}}/>
           </div>
         )}
 
@@ -330,14 +368,14 @@ export default function OrganizationsPage() {
               border:`1px solid ${C.parchmentDark}`,
               boxShadow:saved===org.id?`0 0 0 2px ${C.amber}`:'none',
               transition:'box-shadow 0.3s'}}>
-              <div style={{display:'flex',alignItems:'center',gap:14,padding:'16px 20px'}}>
+              <div style={{display:'flex',alignItems:'center',gap:14,padding:'16px 20px',flexWrap:'wrap'}}>
                 {/* Color + emoji */}
                 <div style={{width:48,height:48,borderRadius:12,background:org.color,
                   display:'flex',alignItems:'center',justifyContent:'center',
                   fontSize:22,flexShrink:0}}>
                   {org.emoji}
                 </div>
-                <div style={{flex:1,minWidth:0}}>
+                <div style={{flex:'1 1 190px',minWidth:0}}>
                   <div style={{display:'flex',alignItems:'center',gap:8}}>
                     <span style={{fontSize:16,fontWeight:700,color:C.ink}}>{org.name}</span>
                     {org.is_default&&<span style={{padding:'2px 8px',background:C.amberLight,
@@ -364,7 +402,7 @@ export default function OrganizationsPage() {
                     </button>
                   )}
                   <button onClick={()=>setEditing(org)} style={{padding:'6px 12px',
-                    background:C.navy,color:C.white,border:'none',
+                    background:C.navy,color:'#fff',border:'none',
                     borderRadius:6,fontSize:12,cursor:'pointer'}}>Editar</button>
                   <button onClick={()=>handleDelete(org.id)} style={{padding:'6px 12px',
                     background:'none',border:`1px solid ${C.red}`,
