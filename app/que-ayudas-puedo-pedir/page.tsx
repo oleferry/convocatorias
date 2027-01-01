@@ -65,8 +65,8 @@ export default async function Page({ searchParams }: { searchParams: Busqueda })
 
               {res.generales.length > 0 && (
                 <>
-                  <h2 style={h2}>Abiertas a casi cualquier sector</h2>
-                  <p style={{ margin: 0, fontSize: 14, color: T.inkLight }}>No son específicas de lo tuyo: mira las bases antes de contar con ellas.</p>
+                  <h2 style={h2}>Otras que podrías mirar</h2>
+                  <p style={{ margin: 0, fontSize: 14, color: T.inkLight }}>No son específicas de tu sector, y algunas no publican su plazo: comprueba en la web oficial que siguen abiertas.</p>
                   <div style={lista}>{res.generales.slice(0, 10).map(g => <GrantCard key={g.codigo_bdns} grant={g} />)}</div>
                 </>
               )}

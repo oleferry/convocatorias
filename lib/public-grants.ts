@@ -210,6 +210,9 @@ const FINALIDAD_DE_UN_SECTOR = /^(cultura|educaci|agricultura|sanidad|cooperaci)
 
 function esGeneral(row: any): boolean {
   if (tieneSector(row) && row.sectores.length <= 8) return false
+  // Sin plazo y con una edición pasada en el título («Premio Pyme del Año 2025»): casi seguro cerrada.
+  const anios = (String(row.titulo).match(/\b20\d\d\b/g) || []).map(Number)
+  if (!row.fecha_fin && anios.length && Math.max(...anios) < new Date().getFullYear()) return false
   return !FINALIDAD_DE_UN_SECTOR.test(strip(row.finalidad || '')) && !DE_UN_SECTOR.test(strip(`${row.titulo} ${row.organo || ''}`))
 }
 
