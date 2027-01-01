@@ -58,7 +58,7 @@ function OrgTag({ org }: { org?: Organization }) {
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
       padding: '2px 8px', borderRadius: 4,
-      background: org.color + '18', color: org.color,
+      background: org.color + '18', color: T.gold,
       fontSize: 11, fontWeight: 600,
     }}>
       {org.emoji} {org.name}
@@ -221,7 +221,7 @@ function SuggestionCard({ c, saved, onSave, onLead }: { c: any; saved: boolean; 
             👥 {(c.beneficiarios || []).join(' · ')}
           </div>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: u.color }}>
             {c.fecha_fin ? (u.tier <= 0 ? 'Vencida' : `Hasta ${new Date(c.fecha_fin).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · ${days}d`) : (c.fuente && c.fuente !== 'bdns' ? '🔁 Consulta el plazo en la web' : 'Sin plazo')}
           </span>
@@ -296,7 +296,10 @@ function LeadModal({ item, user, onClose }: { item: any; user: any; onClose: () 
 }
 
 // ─── SIDEBAR ──────────────────────────────────────────────────────────────────
-function Sidebar({ orgs, activeOrgId, setActiveOrgId, filter, setFilter, hideClosed, setHideClosed, grants, user, onSignOut, tgLinked, onConnectTelegram }: {
+// En móvil es un cajón que se abre con ☰ (app/globals.css, .menu-lateral): fija
+// a 240px dejaba 150 para el contenido en un iPhone y tapaba las pestañas.
+function Sidebar({ orgs, activeOrgId, setActiveOrgId, filter, setFilter, hideClosed, setHideClosed, grants, user, onSignOut, tgLinked, onConnectTelegram, open, onClose }: {
+  open: boolean; onClose: () => void
   orgs: Organization[]; activeOrgId: string | null; setActiveOrgId: (id: string | null) => void
   filter: string; setFilter: (f: string) => void; hideClosed: boolean; setHideClosed: (b: boolean) => void
   grants: Grant[]; user: any; onSignOut: () => void
@@ -310,7 +313,9 @@ function Sidebar({ orgs, activeOrgId, setActiveOrgId, filter, setFilter, hideClo
   const closedCount = (statCounts['descartada'] || 0) + (statCounts['resuelta_negativa'] || 0)
 
   return (
-    <aside style={{
+    <>
+    {open && <button className="solo-movil menu-velo" aria-label="Cerrar menú" onClick={onClose} />}
+    <aside className={`menu-lateral${open ? ' abierto' : ''}`} style={{
       width: 240, flexShrink: 0, background: T.bgSidebar,
       display: 'flex', flexDirection: 'column', minHeight: '100vh',
       position: 'sticky', top: 0, alignSelf: 'flex-start',
@@ -334,7 +339,7 @@ function Sidebar({ orgs, activeOrgId, setActiveOrgId, filter, setFilter, hideClo
           Mis perfiles
         </div>
         {orgs.length > 1 && (
-          <button onClick={() => setActiveOrgId(null)} style={{
+          <button onClick={() => { setActiveOrgId(null); onClose() }} style={{
             width: '100%', display: 'flex', alignItems: 'center', gap: 10,
             padding: '8px 10px', borderRadius: 8, border: 'none', cursor: 'pointer',
             background: !activeOrgId ? 'rgba(255,255,255,0.1)' : 'transparent', marginBottom: 2,
@@ -348,7 +353,7 @@ function Sidebar({ orgs, activeOrgId, setActiveOrgId, filter, setFilter, hideClo
           const count = grants.filter(g => g.org_id === org.id).length
           const active = activeOrgId === org.id
           return (
-            <button key={org.id} onClick={() => setActiveOrgId(org.id)} style={{
+            <button key={org.id} onClick={() => { setActiveOrgId(org.id); onClose() }} style={{
               width: '100%', display: 'flex', alignItems: 'center', gap: 10,
               padding: '8px 10px', borderRadius: 8, border: 'none', cursor: 'pointer',
               background: active ? org.color + '30' : 'transparent', marginBottom: 2,
@@ -386,7 +391,7 @@ function Sidebar({ orgs, activeOrgId, setActiveOrgId, filter, setFilter, hideClo
           const active = filter === k
           const s = k !== 'all' ? STATUS_META[k as GrantStatus] : null
           return (
-            <button key={k} onClick={() => setFilter(k)} style={{
+            <button key={k} onClick={() => { setFilter(k); onClose() }} style={{
               width: '100%', display: 'flex', alignItems: 'center', gap: 10,
               padding: '7px 10px', borderRadius: 7, border: 'none', cursor: 'pointer',
               background: active ? 'rgba(255,255,255,0.1)' : 'transparent', marginBottom: 1,
@@ -450,19 +455,32 @@ function Sidebar({ orgs, activeOrgId, setActiveOrgId, filter, setFilter, hideClo
         </div>
       </div>
     </aside>
+    </>
   )
 }
 
 // ─── TOPBAR ───────────────────────────────────────────────────────────────────
-function Topbar({ search, setSearch, onAdd, onAI }: { search: string; setSearch: (s: string) => void; onAdd: () => void; onAI: () => void }) {
+function Topbar({ search, setSearch, onAdd, onAI, onMenu, org, conBuscador }: {
+  search: string; setSearch: (s: string) => void; onAdd: () => void; onAI: () => void
+  onMenu: () => void; org?: Organization
+  /** Solo busca entre las guardadas: en el buscador y el expediente confundía. */
+  conBuscador: boolean
+}) {
   return (
-    <div style={{
+    <div className="barra-superior lados" style={{
       position: 'sticky', top: 0, zIndex: 30,
       background: T.bg + 'EE', backdropFilter: 'blur(12px)',
       borderBottom: `1px solid ${T.border}`, padding: '12px 24px',
-      display: 'flex', alignItems: 'center', gap: 12,
+      display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
     }}>
-      <div style={{ flex: 1, position: 'relative', maxWidth: 480 }}>
+      <button className="solo-movil" onClick={onMenu} aria-label="Abrir menú y cambiar de perfil" style={{
+        alignItems: 'center', gap: 9, minHeight: 44, minWidth: 0, flex: 1, padding: '0 12px', borderRadius: 10, cursor: 'pointer',
+        border: `1px solid ${T.border}`, background: T.bgCard, color: T.ink, fontSize: 14, fontWeight: 700,
+      }}>
+        <span style={{ fontSize: 17, color: T.gold }}>☰</span>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{org ? `${org.emoji} ${org.name}` : 'Todos los perfiles'}</span>
+      </button>
+      {conBuscador && <div className="busca-guardadas" style={{ flex: 1, position: 'relative', maxWidth: 480 }}>
         <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14, color: T.inkMuted, pointerEvents: 'none' }}>⌕</span>
         <input
           value={search}
@@ -477,13 +495,13 @@ function Topbar({ search, setSearch, onAdd, onAI }: { search: string; setSearch:
           onFocus={e => { e.target.style.borderColor = T.green; e.target.style.boxShadow = `0 0 0 3px ${T.greenSoft}` }}
           onBlur={e => { e.target.style.borderColor = T.border; e.target.style.boxShadow = 'none' }}
         />
-      </div>
-      <div style={{ flex: 1 }} />
-      <button onClick={onAI} style={{
+      </div>}
+      <div className="solo-escritorio" style={{ flex: 1 }} />
+      <button onClick={onAI} title="Buscar con IA" aria-label="Buscar con IA" style={{
         display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 10,
         border: 'none', cursor: 'pointer', background: T.purpleSoft, color: T.purple, fontSize: 13, fontWeight: 700,
       }}>
-        <span>🤖</span> Buscar con IA
+        <span>🤖</span><span className="solo-escritorio">Buscar con IA</span>
       </button>
       <button onClick={onAdd} style={{
         display: 'flex', alignItems: 'center', gap: 7, padding: '9px 18px', borderRadius: 10,
@@ -513,7 +531,7 @@ function StatsStrip({ grants, activeOrgId }: { grants: Grant[]; activeOrgId: str
   ].filter(Boolean) as { label: string; value: number; color: string; bg: string }[]
 
   return (
-    <div style={{ display: 'flex', gap: 12, padding: '20px 24px 0', flexWrap: 'wrap' }}>
+    <div className="lados" style={{ display: 'flex', gap: 12, padding: '20px 24px 0', flexWrap: 'wrap' }}>
       {stats.map((stat, i) => (
         <div key={i} style={{
           padding: '10px 16px', borderRadius: 10, background: stat.bg,
@@ -543,7 +561,7 @@ function DetailPanel({ grant, org, onClose, onEdit, onDelete, onStatusChange, on
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', justifyContent: 'flex-end' }}>
+    <div className="panel-fijo" style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', justifyContent: 'flex-end' }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(17,24,39,0.35)', backdropFilter: 'blur(2px)' }} />
       <div style={{
         position: 'relative', width: 'min(520px, 100vw)', background: T.bgCard,
@@ -836,7 +854,7 @@ function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
             )}
             <div><label style={lbl2}>Título *</label>
               <input value={form.titulo} onChange={set('titulo')} style={inp2} placeholder="Nombre oficial" /></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="rejilla-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div><label style={lbl2}>Organismo</label>
                 <input value={form.organismo} onChange={set('organismo')} style={inp2} /></div>
               <div><label style={lbl2}>Tipo</label>
@@ -844,13 +862,13 @@ function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
                   {Object.entries(TYPE_META).map(([k, v]: any) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
                 </select></div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="rejilla-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div><label style={lbl2}>Plazo solicitud</label>
                 <input type="date" value={form.plazo_solicitud} onChange={set('plazo_solicitud')} style={inp2} /></div>
               <div><label style={lbl2}>Fin ejecución</label>
                 <input type="date" value={form.plazo_ejecucion} onChange={set('plazo_ejecucion')} style={inp2} /></div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="rejilla-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div><label style={lbl2}>Importe máximo</label>
                 <input value={form.importe_max} onChange={set('importe_max')} style={inp2} placeholder="hasta 50.000 €" /></div>
               <div><label style={lbl2}>Cofinanciación empresa</label>
@@ -869,7 +887,7 @@ function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
             <div><label style={lbl2}>Documentación requerida (uno por línea)</label>
               <textarea value={form.documentacion} onChange={set('documentacion')} rows={2} style={{ ...inp2, resize: 'vertical' }}
                 placeholder={'NIF/CIF\nMemoria técnica\nPresupuesto detallado'} /></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="rejilla-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div><label style={lbl2}>Estado</label>
                 <select value={form.status} onChange={set('status')} style={inp2}>
                   {Object.entries(STATUS_META).map(([k, v]: any) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
@@ -882,7 +900,7 @@ function GrantForm({ initial, orgs, activeOrgId, onSave, onClose }: any) {
                 </select></div>
             </div>
             {['presentada', 'resuelta_positiva', 'resuelta_negativa'].includes(form.status) && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, padding: 12, borderRadius: 10, background: C.greenLight }}>
+              <div className="rejilla-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, padding: 12, borderRadius: 10, background: C.greenLight }}>
                 <div><label style={lbl2}>Importe solicitado</label>
                   <input value={form.importe_solicitado || ''} onChange={set('importe_solicitado')} style={inp2} placeholder="12.000 €" /></div>
                 <div><label style={lbl2}>Importe concedido</label>
@@ -1147,6 +1165,7 @@ export default function Dashboard() {
   const [memoria, setMemoria] = useState<{ open: boolean; loading: boolean; text: string; error: string } | null>(null)
   const [resumenIA, setResumenIA] = useState<{ open: boolean; loading: boolean; text: string; error: string } | null>(null)
   const [tgLinked, setTgLinked] = useState(false)
+  const [menuAbierto, setMenuAbierto] = useState(false)
   const router = useRouter()
   const sb = createClient()
 
@@ -1155,6 +1174,8 @@ export default function Dashboard() {
       const { data: { user } } = await sb.auth.getUser()
       if (!user) { router.push('/auth'); return }
       setUser(user)
+      // Tras crear el primer perfil se llega con ?ver=buscador: lo que se quiere ver son ayudas.
+      if (new URLSearchParams(window.location.search).get('ver') === 'buscador') setMode('suggestions')
       const [{ data: orgsData }, { data: grantsData }] = await Promise.all([
         sb.from('organizations').select('*').eq('user_id', user.id).eq('is_archived', false).order('is_default', { ascending: false }).order('created_at'),
         sb.from('grants').select('*').eq('user_id', user.id).order('plazo_solicitud', { ascending: true, nullsFirst: false }),
@@ -1345,14 +1366,16 @@ export default function Dashboard() {
       <Sidebar orgs={orgs} activeOrgId={activeOrgId} setActiveOrgId={setActiveOrgId}
         filter={filter} setFilter={setFilter} hideClosed={hideClosed} setHideClosed={setHideClosed}
         grants={grants} user={user} onSignOut={handleSignOut}
-        tgLinked={tgLinked} onConnectTelegram={handleConnectTelegram} />
+        tgLinked={tgLinked} onConnectTelegram={handleConnectTelegram}
+        open={menuAbierto} onClose={() => setMenuAbierto(false)} />
 
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Topbar search={search} setSearch={setSearch}
-          onAdd={() => setModal('add')} onAI={() => setModal('discovery')} />
+          onAdd={() => setModal('add')} onAI={() => setModal('discovery')}
+          onMenu={() => setMenuAbierto(true)} org={activeOrg} conBuscador={mode === 'grants'} />
 
         {/* Mode tabs: mis convocatorias / sugeridas BDNS */}
-        <div style={{ display: 'flex', gap: 6, padding: '16px 24px 0' }}>
+        <div className="pestanas lados" style={{ display: 'flex', gap: 6, padding: '16px 24px 0' }}>
           {([['grants', '📋 Mis convocatorias'], ['suggestions', '✨ Buscador'], ['expediente', '🗂️ Expediente']] as const).map(([m, label]) => (
             <button key={m} onClick={() => setMode(m)} style={{
               padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700,
@@ -1368,10 +1391,10 @@ export default function Dashboard() {
             <StatsStrip grants={grants} activeOrgId={activeOrgId} />
 
             {/* Grid header */}
-            <div style={{ padding: '16px 24px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="lados" style={{ padding: '16px 24px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ fontSize: 13, color: T.inkLight }}>
                 <strong style={{ color: T.ink, fontVariantNumeric: 'tabular-nums' }}>{visible.length}</strong> convocatoria{visible.length !== 1 ? 's' : ''}
-                {activeOrg && <> en <strong style={{ color: activeOrg.color }}>{activeOrg.emoji} {activeOrg.name}</strong></>}
+                {activeOrg && <> en <strong style={{ color: T.gold }}>{activeOrg.emoji} {activeOrg.name}</strong></>}
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
                 {([['grid', '⊞'], ['list', '☰']] as const).map(([v, icon]) => (
@@ -1384,11 +1407,11 @@ export default function Dashboard() {
             </div>
 
             {/* Grant grid/list */}
-            <div style={{
+            <div className="lados" style={{
               padding: '0 24px 32px',
               display: view === 'grid' ? 'grid' : 'flex',
               flexDirection: view === 'list' ? 'column' : undefined,
-              gridTemplateColumns: view === 'grid' ? 'repeat(auto-fill, minmax(300px, 1fr))' : undefined,
+              gridTemplateColumns: view === 'grid' ? 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))' : undefined,
               gap: 12,
             }}>
               {visible.length === 0 ? (
@@ -1423,11 +1446,11 @@ export default function Dashboard() {
                 onReload={reloadGrants} />
         ) : (
           /* Sugeridas para ti (catálogo BDNS) */
-          <div style={{ padding: '16px 24px 32px' }}>
+          <div className="lados" style={{ padding: '16px 24px 32px' }}>
             <div style={{ fontSize: 13, color: T.inkLight, marginBottom: 14 }}>
-              {!activeOrg ? 'Selecciona un perfil en la barra lateral para ver sugerencias.'
+              {!activeOrg ? (orgs.length ? 'Elige un perfil en el menú para ver sus ayudas.' : <a href="/organizations" style={{ color: T.gold, fontWeight: 700 }}>Crea tu perfil para ver qué ayudas te encajan →</a>)
                 : loadingSug ? 'Buscando convocatorias que encajan con tu perfil…'
-                : <><strong style={{ color: T.ink }}>{suggestions.length}</strong> sugerencia{suggestions.length !== 1 ? 's' : ''} de la BDNS para <strong style={{ color: activeOrg.color }}>{activeOrg.emoji} {activeOrg.name}</strong> · <span style={{ color: T.inkMuted }}>abiertas, de tu CCAA o estatales</span></>}
+                : <><strong style={{ color: T.ink }}>{suggestions.length}</strong> sugerencia{suggestions.length !== 1 ? 's' : ''} de la BDNS para <strong style={{ color: T.gold }}>{activeOrg.emoji} {activeOrg.name}</strong> · <span style={{ color: T.inkMuted }}>abiertas, de tu CCAA o estatales</span></>}
             </div>
             {!activeOrg ? null : loadingSug ? (
               <div style={{ textAlign: 'center', padding: '56px 24px', color: T.inkMuted }}>⚙️ Cargando…</div>
@@ -1438,7 +1461,7 @@ export default function Dashboard() {
                 <div style={{ fontSize: 13 }}>No hay convocatorias públicas abiertas que encajen con este perfil. Afina el CNAE/keywords del perfil o vuelve más adelante.</div>
               </div>
             ) : (() => {
-              const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 } as React.CSSProperties
+              const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: 12 } as React.CSSProperties
               const lista = aplicarFiltros(suggestions, filtros)
               return (
                 <div>

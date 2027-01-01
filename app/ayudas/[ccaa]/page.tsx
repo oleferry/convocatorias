@@ -54,7 +54,7 @@ export default async function CcaaPage({ params }: { params: { ccaa: string } })
         ))}
       </div>
 
-      <RegisterCta text={`Crea tu perfil de empresa y te avisamos por Telegram o email cuando salga una ayuda nueva en ${name}.`} />
+      <RegisterCta text={`¿Son muchas? Di a qué te dedicas y te enseño solo las que puede pedir tu negocio en ${name}. Sin crear cuenta.`} />
 
       {grants.length === 0 ? (
         <EmptyState message={`No hay convocatorias abiertas en ${name} ahora mismo. Vuelve pronto o revisa el listado completo.`} backHref="/ayudas" backLabel="Ver todas las comunidades" />

@@ -8,6 +8,7 @@ export const EVENTOS = [
   'ficha_abierta',      // ha abierto el detalle de una convocatoria
   'tramitar_abierto',   // ha abierto el formulario "quiero que me la tramiten"
   'tramitar_enviado',   // lo ha enviado de verdad (el hueco entre ambos es el que importa)
+  'prueba_sin_cuenta',  // ha usado /que-ayudas-puedo-pedir
 ] as const
 
 export type Evento = typeof EVENTOS[number]

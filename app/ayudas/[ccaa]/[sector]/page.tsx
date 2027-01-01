@@ -68,7 +68,7 @@ export default async function CcaaSectorPage({ params }: { params: { ccaa: strin
         </p>
       )}
 
-      <RegisterCta text={`Guarda estas convocatorias y te avisamos antes de que cierre el plazo.`} />
+      <RegisterCta text="Di a qué te dedicas y dónde estás, y te enseño solo las que puede pedir tu negocio. Sin crear cuenta." />
 
       {propias.length === 0 ? (
         <EmptyState message={`No hay convocatorias específicas de ${sector.label} abiertas en ${name} ahora mismo.`} backHref={`/ayudas/${params.ccaa}`} backLabel={`Ver todas las ayudas en ${name}`} />

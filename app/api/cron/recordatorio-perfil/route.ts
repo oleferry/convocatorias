@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase-server'
 import { APP_URL } from '@/lib/site'
+import { cabecerasBaja, pieBaja } from '@/lib/baja'
 
 export const runtime = 'nodejs'
 export const maxDuration = 120
@@ -18,13 +19,13 @@ const FROM = process.env.DIGEST_FROM || 'DamePerrasPerro <onboarding@resend.dev>
 function esc(s: any) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
 const firstName = (u: any) => (u.full_name || '').trim().split(/\s+/)[0] || ''
 
-async function sendEmail(to: string, subject: string, html: string) {
+async function sendEmail(to: string, subject: string, html: string, userId: string) {
   const key = process.env.RESEND_API_KEY
   if (!key || !to) return false
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to, subject, html }),
+      body: JSON.stringify({ from: FROM, to, subject, html, headers: cabecerasBaja(userId) }),
     })
     return r.ok
   } catch { return false }
@@ -59,6 +60,7 @@ function componer(user: any, abiertas: number) {
       </p>
       <p style="font-size:14px;color:${T.mid};line-height:1.7;margin:0 0 4px">Con el hocico bien afinado,</p>
       <p style="font-size:14px;color:${T.ink};font-weight:700;line-height:1.7;margin:0">DamePerrasPerro 🐾</p>
+      ${pieBaja(user.id)}
     </div>
   </div>`
   return { subject, html }
@@ -82,7 +84,7 @@ export async function GET(req: NextRequest) {
     const hoy = new Date().toISOString().slice(0, 10)
 
     const [{ data: users }, { data: orgs }, { count: abiertas }] = await Promise.all([
-      sb.from('users').select('id, email, full_name, perfil_recordatorio_at').limit(500),
+      sb.from('users').select('*').limit(500),
       sb.from('organizations').select('user_id').eq('is_archived', false),
       sb.from('convocatorias_publicas').select('codigo_bdns', { count: 'exact', head: true })
         .or(`fecha_fin.is.null,fecha_fin.gte.${hoy}`).neq('codigo_bdns', `__nc_${Date.now()}`),
@@ -100,7 +102,7 @@ export async function GET(req: NextRequest) {
     const candidatos = (users || []).filter((u: any) =>
       !conPerfil.has(u.id) &&
       confirmados.has(u.id) &&
-      !!u.email &&
+      !!u.email && !u.correo_baja_at &&
       (forzar || !u.perfil_recordatorio_at) &&
       (!solo || (u.email || '').toLowerCase() === solo)
     )
@@ -117,7 +119,7 @@ export async function GET(req: NextRequest) {
     const fallos: any[] = []
     for (const u of candidatos) {
       const { subject, html } = componer(u, abiertas ?? 0)
-      const ok = await sendEmail(u.email, subject, html)
+      const ok = await sendEmail(u.email, subject, html, u.id)
       if (ok) {
         await sb.from('users').update({ perfil_recordatorio_at: new Date().toISOString() }).eq('id', u.id)
         enviados++

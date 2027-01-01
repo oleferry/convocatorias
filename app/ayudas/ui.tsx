@@ -88,10 +88,10 @@ export function RegisterCta({ text }: { text: string }) {
       justifyContent: 'space-between', margin: '28px 0',
     }}>
       <p style={{ margin: 0, fontSize: 14, color: T.ink, maxWidth: 480 }}>{text}</p>
-      <Link href="/auth" style={{
+      <Link href="/que-ayudas-puedo-pedir" style={{
         padding: '10px 20px', borderRadius: 8, background: T.gold, color: T.inkOnAccent,
         fontWeight: 800, fontSize: 13.5, textDecoration: 'none', whiteSpace: 'nowrap',
-      }}>Crear cuenta gratis →</Link>
+      }}>¿Cuáles puedo pedir? →</Link>
     </div>
   )
 }

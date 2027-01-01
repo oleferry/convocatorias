@@ -29,7 +29,7 @@ export default async function AyudasIndexPage() {
         {estatalCount} convocatorias estatales abiertas ahora mismo, más las de cada comunidad. Datos de la BDNS y de fondos europeos, actualizados a diario.
       </p>
 
-      <RegisterCta text="Guarda las convocatorias que te interesan y recibe un aviso automático antes de que cierre el plazo." />
+      <RegisterCta text="Di a qué te dedicas y dónde estás, y te enseño solo las que puede pedir tu negocio. Sin crear cuenta." />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10, marginTop: 24 }}>
         {CCAA.map(name => {

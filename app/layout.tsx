@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/react'
+import './globals.css'
 import { APP_URL } from '@/lib/site'
 import { JsonLd } from '@/lib/json-ld'
 import { TITULAR, EMAIL_CONTACTO, titularCompleto } from '@/lib/legal'
@@ -78,6 +79,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // Sin esto env(safe-area-inset-*) vale 0 y la web instalada en iOS queda
+  // debajo de la hora (ver app/globals.css).
+  viewportFit: 'cover',
   themeColor: '#12312A',
 }
 

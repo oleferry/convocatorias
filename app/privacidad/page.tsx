@@ -53,7 +53,7 @@ export default function Privacidad() {
         </li>
         <li>
           El resumen semanal por correo con las ayudas que encajan, y los avisos de plazo. Forman
-          parte del servicio; puedes dejar de recibirlos cuando quieras.
+          parte del servicio; puedes dejar de recibirlos cuando quieras, con el enlace que va al pie de cada correo.
         </li>
         <li>
           Si conectas Telegram, tu identificador de Telegram, para mandarte los avisos por ahí.

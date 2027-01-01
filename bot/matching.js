@@ -504,7 +504,7 @@ function matchGrant(c, org, todayISO) {
   const reasons = [];
   if (esConcesionDirecta(c.tipo_convocatoria)) return { match: false, score: 0, reasons: [], tier: null };
   const isRadar = !!c.fuente && c.fuente !== "bdns";
-  const open = isRadar || !!c.fecha_fin && c.fecha_fin >= todayISO;
+  const open = c.fecha_fin ? c.fecha_fin >= todayISO : isRadar;
   if (!open) return { match: false, score: 0, reasons: [], tier: null };
   if (isRadar) {
     const ajenos = lugaresAjenos([c.titulo, c.finalidad, ...c.beneficiarios || []].join(" "), org);

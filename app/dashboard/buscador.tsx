@@ -7,6 +7,7 @@
 //  sobre la lista entera que devuelve /api/suggestions, así que no cuestan
 //  llamadas ni cambian lo que el cliente puede pedir.
 // ================================================================
+import { useState } from 'react'
 import { T } from '@/lib/theme'
 import { strip, tituloCorto } from '@/lib/matching'
 import { eurosDeTexto } from '@/lib/concesiones'
@@ -126,6 +127,7 @@ export function BarraFiltros({ filtros, setFiltros, lista }: { filtros: Filtros;
   for (const c of lista) for (const s of sectoresDe(c)) sectorCount.set(s, (sectorCount.get(s) || 0) + 1)
   const sectores = [...sectorCount.entries()].sort((a, b) => b[1] - a[1])
   const n = filtrosActivos(filtros)
+  const [abiertos, setAbiertos] = useState(false)  // solo cuenta en móvil: ocupaban la pantalla entera
 
   return (
     <div style={{ background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: 12, padding: '14px 16px', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -137,10 +139,11 @@ export function BarraFiltros({ filtros, setFiltros, lista }: { filtros: Filtros;
           <option value="plazo">Orden: cierran antes</option>
           <option value="importe">Orden: más importe</option>
         </select>
+        <button className="solo-movil" onClick={() => setAbiertos(!abiertos)} aria-expanded={abiertos} style={{ ...chip(abiertos), minHeight: 40, alignItems: 'center' }}>{abiertos ? 'Ocultar filtros' : 'Más filtros'}</button>
         {n > 0 && <button onClick={() => setFiltros(FILTROS_INICIALES)} style={{ ...chip(false), color: T.red, borderColor: T.red }}>✕ Quitar filtros ({n})</button>}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+      <div className={`filtros-cuerpo${abiertos ? ' abierto' : ''}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
         <div>
           <div style={etiqueta}>Ámbito</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

@@ -391,7 +391,8 @@ bot.onText(/^\/sugerencias\b/, async (msg) => {
     sb.from('grants').select('codigo_bdns').eq('user_id', user.id).not('codigo_bdns', 'is', null),
   ])
   const savedSet = new Set((saved || []).map(g => g.codigo_bdns))
-  const pool = [...(bdns || []), ...(radar || [])].filter(c => !savedSet.has(c.codigo_bdns))
+  // Por código: las europeas con plazo salen en las dos consultas.
+  const pool = [...new Map([...(bdns || []), ...(radar || [])].map(c => [c.codigo_bdns, c])).values()].filter(c => !savedSet.has(c.codigo_bdns))
   const hits = pool.map(c => ({ c, m: matchGrant(c, org, today) })).filter(x => x.m.match)
     .sort((a, b) => b.m.score - a.m.score)
 

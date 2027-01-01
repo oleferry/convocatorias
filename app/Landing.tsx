@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { T, FONT, FONT_DISPLAY } from '@/lib/theme'
+import { CAMPO_TRAMPA } from '@/lib/campo-trampa'
 
 const wrap: React.CSSProperties = { maxWidth: 1080, margin: '0 auto', padding: '0 24px' }
 const h2: React.CSSProperties = { fontSize: 'clamp(22px,4vw,32px)', fontWeight: 800, color: T.ink, fontFamily: FONT_DISPLAY, letterSpacing: '-0.02em', margin: '0 0 12px' }
@@ -63,6 +64,7 @@ function GestoriaForm() {
   const [telefono, setTelefono] = useState('')
   const [zona, setZona] = useState('')
   const [mensaje, setMensaje] = useState('')
+  const [trampa, setTrampa] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
 
   async function submit() {
@@ -70,7 +72,7 @@ function GestoriaForm() {
     try {
       const res = await fetch('/api/contacto', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, email, telefono, zona, mensaje }),
+        body: JSON.stringify({ nombre, email, telefono, zona, mensaje, [CAMPO_TRAMPA]: trampa }),
       })
       if (!res.ok) throw new Error()
       setState('done')
@@ -100,6 +102,9 @@ function GestoriaForm() {
         </div>
         <label style={lbl}>Zona / especialidad<input value={zona} onChange={e => setZona(e.target.value)} style={inp} placeholder="Ej. Valladolid — subvenciones I+D" /></label>
         <label style={lbl}>Cuéntanos algo más (opcional)<textarea value={mensaje} onChange={e => setMensaje(e.target.value)} rows={3} style={{ ...inp, resize: 'vertical' }} /></label>
+        <div aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, overflow: 'hidden' }}>
+          <input type="text" name={CAMPO_TRAMPA} tabIndex={-1} autoComplete="off" value={trampa} onChange={e => setTrampa(e.target.value)} />
+        </div>
         {state === 'error' && <div style={{ color: T.red, fontSize: 13 }}>Algo ha fallado. Prueba otra vez o escríbenos directamente.</div>}
         <button onClick={submit} disabled={state === 'sending' || !nombre || !email} style={{
           padding: '13px 20px', background: state === 'sending' ? T.inkMuted : T.gold, color: T.inkOnAccent,
@@ -117,7 +122,7 @@ export default function Landing() {
   return (
     <div style={{ fontFamily: FONT, background: T.bg, color: T.ink }}>
       {/* NAV */}
-      <div style={{ ...wrap, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px' }}>
+      <div style={{ ...wrap, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px 18px', padding: '20px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><BrandMark size={34} /><Wordmark /></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <a href="/ayudas" style={{ fontSize: 14, fontWeight: 600, color: T.inkMid, textDecoration: 'none' }}>Ver ayudas abiertas</a>
@@ -135,14 +140,14 @@ export default function Landing() {
           El perro que encuentra <span style={{ color: T.gold }}>las perras</span>
         </h1>
         <p style={{ fontSize: 18, color: T.inkMid, lineHeight: 1.6, maxWidth: 580, margin: '0 0 30px' }}>
-          Vigilo la BDNS, las ayudas autonómicas y locales, los fondos europeos y los premios privados de tu sector — y te aviso en cuanto hay una que encaja con tu empresa.
+          Vigilo la BDNS, las ayudas autonómicas y locales, los fondos europeos y los premios privados de tu sector — y cada semana te aviso de las que encajan con tu empresa.
           Y si no quieres pelearte con el papeleo, <b style={{ color: T.ink }}>te la tramita una gestoría y solo pagas si te la conceden</b>.
         </p>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <CTAButton href="/auth">🐶 Crear cuenta gratis</CTAButton>
-          <CTAButton href="/ayudas" primary={false}>Ver ayudas abiertas</CTAButton>
+          <CTAButton href="/que-ayudas-puedo-pedir">🐾 ¿Qué ayudas puedo pedir?</CTAButton>
+          <CTAButton href="/auth?modo=registro" primary={false}>Crear cuenta gratis</CTAButton>
         </div>
-        <p style={{ fontSize: 13, color: T.inkMuted, marginTop: 16 }}>Los avisos son gratis y sin tarjeta. La tramitación, solo si te la conceden.</p>
+        <p style={{ fontSize: 13, color: T.inkMuted, marginTop: 16 }}>Compruébalo sin registrarte. Los avisos son gratis y sin tarjeta; la tramitación, solo si te la conceden.</p>
       </div>
 
       {/* PROBLEMA */}
@@ -161,7 +166,7 @@ export default function Landing() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px,1fr))', gap: 16 }}>
           <Paso n={1} icon="🏢" titulo="Creas tu perfil" texto="CNAE, IAE (opcional), CCAA, provincia y municipio. Cuanto más preciso, mejor te encajo las ayudas." />
           <Paso n={2} icon="🐾" titulo="Olfateo cada día" texto="Cruzo tu perfil con la BDNS (estatal, autonómica y local), fondos europeos y ayudas privadas que descubro con IA." />
-          <Paso n={3} icon="🔔" titulo="Te aviso" texto="Resumen semanal por email, y al instante por Telegram si lo conectas. Sin ruido: solo lo que de verdad te toca." />
+          <Paso n={3} icon="🔔" titulo="Te aviso" texto="Resumen cada lunes por email. Si conectas Telegram, también por ahí, con aviso antes de que cierre el plazo de lo que guardes. Sin ruido: solo lo que de verdad te toca." />
           <Paso n={4} icon="🤝" titulo="Te la tramitan" texto="Si quieres, una gestoría colaboradora mira si cumples, te da presupuesto antes de empezar y la presenta. Solo pagas si te la conceden." />
         </div>
       </div>
@@ -200,7 +205,7 @@ export default function Landing() {
             <ul style={{ margin: 0, padding: '0 0 0 18px', color: T.inkMid, fontSize: 14, lineHeight: 1.9 }}>
               <li>Tu perfil de empresa</li>
               <li>Las ayudas que te encajan, sin ruido</li>
-              <li>Resumen semanal y avisos de plazo</li>
+              <li>Resumen semanal por email y avisos de plazo por Telegram</li>
             </ul>
           </div>
           <div style={{ ...card, border: `2px solid ${T.gold}` }}>
@@ -242,7 +247,7 @@ export default function Landing() {
             No dejes que se te escape ni una perra.
           </div>
           <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 15, marginBottom: 24 }}>Crea tu perfil gratis en 2 minutos.</p>
-          <CTAButton href="/auth">🐶 Crear cuenta gratis</CTAButton>
+          <CTAButton href="/auth?modo=registro">🐶 Crear cuenta gratis</CTAButton>
         </div>
       </div>
 
