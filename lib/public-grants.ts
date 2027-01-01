@@ -7,7 +7,7 @@
 import { createPublicSupabase } from './supabase-server'
 import { sectionLetter, esConcesionDirecta, esParaEmpresas } from './matching'
 import { tituloCorto, formatEuro } from './matching'
-import { matchGrant, type PublicGrantRow } from './matching'
+import { matchGrant, strip, type PublicGrantRow } from './matching'
 import type { Sector } from './sectores'
 import type { Organization } from './types'
 import type { PerfilRapido } from './perfil-rapido'
@@ -201,6 +201,18 @@ async function fetchOpenRowsForCcaa(ccaaName: string, { paraMatching = false } =
     .sort((a: any, b: any) => (a.fecha_fin || '9999').localeCompare(b.fecha_fin || '9999'))
 }
 
+// No nombrar sector no es estar abierta a todos: las del radar nunca lo traen, y
+// entre ellas están la maquinaria agrícola de AgroBank o el Interreg
+// agroalimentario, que se le ofrecían a una óptica (01/01/2027). La de difusión de
+// la arquitectura, al revés: marca 15 sectores de la BDNS y es solo de cultura.
+const DE_UN_SECTOR = /\b(agr[oi]|ganad|pesc|pesquer|acui|forestal|rural|vitivin|arquitect|cultur|cine|audiovisual|music|teatr|libr[oe]|editorial|deport|turis|hostel|industri|cientific|sanitari|educa|docen|artesan)/
+const FINALIDAD_DE_UN_SECTOR = /^(cultura|educaci|agricultura|sanidad|cooperaci)/
+
+function esGeneral(row: any): boolean {
+  if (tieneSector(row) && row.sectores.length <= 8) return false
+  return !FINALIDAD_DE_UN_SECTOR.test(strip(row.finalidad || '')) && !DE_UN_SECTOR.test(strip(`${row.titulo} ${row.organo || ''}`))
+}
+
 /**
  * Para /que-ayudas-puedo-pedir: las que encajan con un perfil mínimo, con el
  * mismo matching del panel, y aparte las abiertas a casi cualquier sector (el
@@ -216,7 +228,7 @@ export async function fetchGrantsForPerfil(p: PerfilRapido, ccaa: string): Promi
   for (const row of rows) {
     const m = matchGrant(row as PublicGrantRow, org, hoy)
     if (m.match) encajan.push({ row, score: m.score })
-    else if ((!tieneSector(row) || row.sectores.length > 8) && m.reasons.includes('Encaja con tu tipo de entidad')) generales.push(row)
+    else if (esGeneral(row) && m.reasons.includes('Encaja con tu tipo de entidad')) generales.push(row)
   }
   return { encajan: encajan.sort((a, b) => b.score - a.score).map(x => toCard(x.row)), generales: generales.map(toCard) }
 }
